@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { PILL_HIT, pillCount, pillFace } from './filter-pill';
 
 // The price pill and its menu (Plan 7b ruling 3): a hand-rolled disclosure, since no popover is
-// installed. The pill sits in the row, which scrolls sideways and so would clip anything hanging
+// installed. The pill sits in the row, which scrolls sideways on phones and so would clip anything hanging
 // out of it; the panel is therefore a sibling of the row, and focus moves into it on opening so
 // Tab doesn't skip past it to the chips.
 

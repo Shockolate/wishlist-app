@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import type { CreateItemRequest } from '@wishlist/contracts';
-import { expectAccessible, expectNoSidewaysScroll, PHONE } from '../../support/a11y.js';
+import { DESKTOP, expectAccessible, expectNoSidewaysScroll, PHONE } from '../../support/a11y.js';
 import { addItemViaApi, verifiedOwner } from '../../support/owner.js';
 import { guest, shareTokenOf } from '../../support/share.js';
 
@@ -196,6 +196,130 @@ test('at phone width, many long tags scroll inside the row and never the page (R
   const height = await last.evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeLessThanOrEqual(48);
   await expectNoSidewaysScroll(gifter);
+});
+
+/** Twelve 30-character tags over two items: far more than one line of chips at any width. */
+const MANY_TAGS = Array.from({ length: 12 }, (_, i) => `Tag number ${i + 1} `.padEnd(30, 'x'));
+const MANY_TAGS_LIST: Seed[] = [
+  {
+    title: 'Linen apron',
+    priceText: '$40.00',
+    tags: MANY_TAGS.slice(0, 6).map((name) => ({ name })),
+  },
+  { title: 'Bread tin', priceText: '$18.00', tags: MANY_TAGS.slice(6).map((name) => ({ name })) },
+];
+
+// The arrows are for a mouse only: hidden from assistive tech and out of the tab order, since
+// focus already scrolls a chip into view. So they're found by attribute, not role.
+const scrollArrow = (page: Page, side: 'start' | 'end') =>
+  page.locator(`[data-row-scroll="${side}"]`);
+const rowMask = (page: Page) =>
+  row(page).evaluate((el) => {
+    const { getComputedStyle } = globalThis as unknown as {
+      getComputedStyle(el: unknown): { maskImage: string };
+    };
+    return getComputedStyle(el).maskImage;
+  });
+const rowScrollLeft = (page: Page) => row(page).evaluate((el) => el.scrollLeft);
+/** Clicks an arrow and waits for its smooth scroll to finish, so the next click starts from rest. */
+async function pageRow(page: Page, side: 'start' | 'end') {
+  const before = await rowScrollLeft(page);
+  await scrollArrow(page, side).click();
+  let last = before;
+  await expect
+    .poll(async () => {
+      const now = await rowScrollLeft(page);
+      const settled = now !== before && now === last;
+      last = now;
+      return settled;
+    })
+    .toBe(true);
+  return { before, after: last };
+}
+
+test('on a wide screen, many tags wrap so every chip shows without scrolling the row', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { gifter } = await setUp(page, browser, baseURL ?? '', 'filters-wrap', MANY_TAGS_LIST);
+  await gifter.setViewportSize(DESKTOP);
+  await gifter.reload();
+  await expect(row(gifter).getByRole('button')).toHaveCount(13);
+  const { scrollWidth, clientWidth } = await row(gifter).evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  const first = row(gifter).getByRole('button').first();
+  const last = row(gifter).getByRole('button').last();
+  await expect(last).toBeInViewport({ ratio: 1 });
+  const top = (el: { getBoundingClientRect(): { top: number } }) => el.getBoundingClientRect().top;
+  expect(await last.evaluate(top)).toBeGreaterThan(await first.evaluate(top));
+  await expect(scrollArrow(gifter, 'end')).toBeHidden();
+  expect(await rowMask(gifter)).toBe('none');
+  await expectNoSidewaysScroll(gifter);
+  await expectAccessible(gifter);
+});
+
+test('at phone width with a mouse, a fade and arrows show the row has more (design §4)', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { gifter } = await setUp(page, browser, baseURL ?? '', 'filters-arrows', MANY_TAGS_LIST);
+  await gifter.setViewportSize(PHONE);
+  await gifter.reload();
+  await expect.poll(() => hydrated(gifter, '[role="group"]')).toBe(true);
+
+  await expect(scrollArrow(gifter, 'end')).toBeVisible();
+  await expect(scrollArrow(gifter, 'start')).toBeHidden();
+  expect(await rowMask(gifter)).toContain('gradient');
+
+  expect((await pageRow(gifter, 'end')).after).toBeGreaterThan(0);
+  await expect(scrollArrow(gifter, 'start')).toBeVisible();
+
+  // Walks to the end of the row: the end arrow goes once there's nothing left that way.
+  for (let i = 0; i < 20 && (await scrollArrow(gifter, 'end').isVisible()); i++) {
+    const { before, after } = await pageRow(gifter, 'end');
+    expect(after).toBeGreaterThan(before);
+  }
+  await expect(scrollArrow(gifter, 'end')).toBeHidden();
+  await expect(row(gifter).getByRole('button').last()).toBeInViewport({ ratio: 1 });
+
+  const { before, after } = await pageRow(gifter, 'start');
+  expect(after).toBeLessThan(before);
+  await expect(scrollArrow(gifter, 'end')).toBeVisible();
+  await expectNoSidewaysScroll(gifter);
+  await expectAccessible(gifter);
+});
+
+test('on a touch screen the row is swiped, with the fade but no arrows', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { token } = await setUp(page, browser, baseURL ?? '', 'filters-touch', MANY_TAGS_LIST);
+  const context = await browser.newContext({
+    baseURL: baseURL ?? '',
+    viewport: PHONE,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/s/${token}`);
+  await expect.poll(() => hydrated(phone, '[role="group"]')).toBe(true);
+  const coarse = await phone.evaluate(() => {
+    const { matchMedia } = globalThis as unknown as {
+      matchMedia(query: string): { matches: boolean };
+    };
+    return matchMedia('(pointer: coarse)').matches;
+  });
+  expect(coarse, 'the emulated phone reports a coarse pointer').toBe(true);
+  expect(await rowMask(phone)).toContain('gradient');
+  await expect(scrollArrow(phone, 'end')).toBeHidden();
+  await expect(scrollArrow(phone, 'start')).toBeHidden();
+  await context.close();
 });
 
 test('without JavaScript every card shows and the row is hidden (design §4, §7)', async ({

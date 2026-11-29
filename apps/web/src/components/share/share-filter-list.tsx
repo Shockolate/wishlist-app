@@ -16,10 +16,20 @@ import {
   type FilterItem,
   type Filters,
 } from '@/lib/share-filters';
+import { ChevronDownIcon } from '@/components/list/icons';
 import { cn } from '@/lib/utils';
 import { PILL_HIT, pillCount, pillFace } from './filter-pill';
 import { PricePanel, PricePill, usePriceMenu } from './share-price-menu';
 import { CARD } from './share-card';
+import { useRowOverflow } from './use-row-overflow';
+
+// The fade on a scrolling row's ends that hide chips, so a cut-off chip reads as "more this way"
+// rather than as broken layout. A mask, not an overlay, so it fades whatever is behind the row.
+const FADE = {
+  both: '[mask-image:linear-gradient(to_right,transparent,black_2.5rem,black_calc(100%-2.5rem),transparent)]',
+  start: '[mask-image:linear-gradient(to_right,transparent,black_2.5rem)]',
+  end: '[mask-image:linear-gradient(to_left,transparent,black_2.5rem)]',
+} as const;
 
 const toggled = <T,>(list: readonly T[], value: T): T[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -68,6 +78,26 @@ export function ShareFilterList({
   const shown = new Set(items.filter((item) => matches(item, filters, currency)).map((i) => i.id));
   const active = filters.tagIds.length > 0 || filters.bands.length > 0;
   const hasRow = chips.length > 0 || currency !== null;
+  const overflow = useRowOverflow(rowRef, chips);
+  const fade =
+    overflow.start && overflow.end
+      ? FADE.both
+      : overflow.start
+        ? FADE.start
+        : overflow.end
+          ? FADE.end
+          : undefined;
+  // An arrow pages the row by most of its width, leaving a chip's worth of overlap for context.
+  const page = (direction: 1 | -1) => {
+    const row = rowRef.current;
+    if (!row) return;
+    // `behavior: 'smooth'` ignores the reduced-motion setting that CSS scrolling honors.
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollBy({
+      left: direction * row.clientWidth * 0.8,
+      behavior: still ? 'instant' : 'smooth',
+    });
+  };
 
   // Commits the change first, so the row's buttons are enabled or disabled as it leaves them, then
   // gives focus to the row's first enabled button. Focusing before the commit could land on a chip
@@ -87,7 +117,10 @@ export function ShareFilterList({
             ref={rowRef}
             role="group"
             aria-label="Filter the list"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:-mx-7 sm:px-7 [&::-webkit-scrollbar]:hidden"
+            className={cn(
+              '-mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-x-visible sm:px-0 [&::-webkit-scrollbar]:hidden',
+              fade,
+            )}
           >
             {currency !== null ? (
               <PricePill
@@ -126,6 +159,8 @@ export function ShareFilterList({
               );
             })}
           </div>
+          <RowArrow side="start" shown={overflow.start} onClick={() => page(-1)} />
+          <RowArrow side="end" shown={overflow.end} onClick={() => page(1)} />
           {currency !== null ? (
             <PricePanel
               ref={panelRef}
@@ -174,5 +209,40 @@ export function ShareFilterList({
         ))}
       </ol>
     </>
+  );
+}
+
+/**
+ * A mouse's way along a narrow row, which a wheel scrolls past (design §4). Touch screens swipe,
+ * so it shows only for a fine pointer, and only below `sm`, where the row scrolls rather than
+ * wraps. Keyboard focus already brings each chip into view, so it is hidden from assistive tech
+ * and kept out of the tab order rather than being a second way to reach the same chips.
+ */
+function RowArrow({
+  side,
+  shown,
+  onClick,
+}: {
+  side: 'start' | 'end';
+  shown: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      data-row-scroll={side}
+      onClick={onClick}
+      className={cn(
+        'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border border-input/30 bg-card text-foreground shadow-[0_2px_8px_rgba(30,27,24,0.16)] hover:bg-placeholder',
+        side === 'start' ? '-left-2' : '-right-2',
+        shown && 'max-sm:pointer-fine:flex',
+      )}
+    >
+      <span className={side === 'start' ? 'rotate-90' : '-rotate-90'}>
+        <ChevronDownIcon />
+      </span>
+    </button>
   );
 }
