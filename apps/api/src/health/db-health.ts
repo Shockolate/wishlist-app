@@ -12,7 +12,7 @@ export const DB_HEALTH = Symbol('DB_HEALTH');
 
 /**
  * Bounded so a sleeping or unreachable database answers "down" quickly. Without the bound,
- * health would hang until pg's 10s connect timeout or the function's own timeout.
+ * health would hang until pg's 20s connect timeout or the function's own timeout.
  */
 const CHECK_TIMEOUT_MS = 5_000;
 

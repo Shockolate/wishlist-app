@@ -18,7 +18,9 @@ export function createPool(
     connectionString,
     max: 5,
     idleTimeoutMillis: 5_000,
-    connectionTimeoutMillis: 10_000,
+    // A suspended Neon compute usually starts in under a second, but one production start took
+    // 10.6 s, so the wait is well clear of that.
+    connectionTimeoutMillis: 20_000,
   });
   // Neon drops idle connections when its compute scales to zero. pg reports that as an 'error'
   // event on the pool, and an unhandled 'error' event would crash the process.
