@@ -5,6 +5,7 @@ import {
   ClaimerNameSchema,
   ClaimSchema,
   ErrorCode,
+  mostFor,
   type ClaimDetailsResponse,
 } from '@wishlist/contracts';
 import { useRouter } from 'next/navigation';
@@ -53,7 +54,7 @@ export function ChangeClaimForm({
     resolver: zodResolver(NameSchema, { error: formErrorMap }),
     defaultValues: { claimerName: details.claim.claimerName },
   });
-  const max = Math.max(1, details.remaining + details.claim.quantity);
+  const max = Math.max(1, mostFor(details.remaining, details.claim.quantity));
   const changed = isDirty || quantity !== saved.quantity;
 
   const onSubmit = handleSubmit(async ({ claimerName }) => {

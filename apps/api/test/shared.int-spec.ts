@@ -69,6 +69,7 @@ describe('GET /shared/:shareToken (spec §5)', () => {
           title: 'Kettle',
           ...fields,
           quantity: 3,
+          noLimit: false,
           tagIds: [],
           remaining: 1,
           claims: [
@@ -81,6 +82,7 @@ describe('GET /shared/:shareToken (spec §5)', () => {
           title: 'Socks',
           ...fields,
           quantity: 1,
+          noLimit: false,
           tagIds: [],
           remaining: 1,
           claims: [],
@@ -125,6 +127,7 @@ describe('GET /shared/:shareToken (spec §5)', () => {
       'claims',
       'id',
       'imageUrl',
+      'noLimit',
       'note',
       'priceText',
       'quantity',

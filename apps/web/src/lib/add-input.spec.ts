@@ -1,4 +1,4 @@
-import type { Item } from '@wishlist/contracts';
+import { CreateItemRequestSchema, type Item } from '@wishlist/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   classifyAddInput,
@@ -78,6 +78,7 @@ describe('prefill and formValuesOf (Plan 3b rules 6 and 7)', () => {
       priceText: '$40.00',
       note: '',
       quantity: 1,
+      noLimit: false,
       tags: [],
     });
     expect(
@@ -104,8 +105,24 @@ describe('prefill and formValuesOf (Plan 3b rules 6 and 7)', () => {
       priceText: '$40',
       note: '',
       quantity: 2,
+      noLimit: false,
       tags: [],
     });
+  });
+
+  it('keeps No limit through the edit form’s schema (D119)', () => {
+    const card: Item = {
+      id: '00000000-0000-4000-8000-000000000001',
+      title: 'Gift card',
+      url: null,
+      imageUrl: null,
+      priceText: null,
+      note: null,
+      quantity: 1,
+      noLimit: true,
+      position: 0,
+    };
+    expect(CreateItemRequestSchema.parse(formValuesOf(card)).noLimit).toBe(true);
   });
 
   it('turns an item’s tagIds into chosen tags', () => {

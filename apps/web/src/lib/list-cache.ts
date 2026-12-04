@@ -27,6 +27,8 @@ export function removeItem(list: WishlistResponse, id: string): WishlistResponse
 }
 
 const optedIn = (list: WishlistResponse) => list.showClaimsToOwner === true;
+const leftOf = (item: Item, claimed: number) =>
+  remainingOf({ quantity: item.quantity, noLimit: item.noLimit }, claimed);
 
 /**
  * Appends `item`, once: an item already in the list stays where it is. On an opted-in list a new
@@ -36,7 +38,7 @@ export function appendItem(list: WishlistResponse, item: Item): WishlistResponse
   if (list.items.some((existing) => existing.id === item.id)) return list;
   const added =
     optedIn(list) && item.claimed === undefined
-      ? { ...item, claimed: 0, remaining: item.quantity }
+      ? { ...item, claimed: 0, remaining: leftOf(item, 0) }
       : item;
   return { ...list, items: [...list.items, added] };
 }
@@ -57,7 +59,7 @@ export function replaceItem(list: WishlistResponse, item: Item): WishlistRespons
       return {
         ...item,
         claimed: existing.claimed,
-        remaining: remainingOf(item.quantity, existing.claimed),
+        remaining: leftOf(item, existing.claimed),
       };
     }),
   };

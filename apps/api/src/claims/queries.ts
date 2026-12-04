@@ -18,6 +18,7 @@ export const SHARED_ITEM_COLUMNS = {
   priceText: items.priceText,
   note: items.note,
   quantity: items.quantity,
+  noLimit: items.noLimit,
 };
 
 /** A claim as the API returns it (`Claim` in contracts): never its item or its token's hash. */

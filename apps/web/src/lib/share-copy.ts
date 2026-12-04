@@ -1,4 +1,4 @@
-import { remainingOf, type Claim } from '@wishlist/contracts';
+import { remainingOf, type Claim, type Wanted } from '@wishlist/contracts';
 
 // The sentences the share page builds from claim numbers (spec §7, the Plan 4b mockups). Pure, so
 // the server render and the browser say the same thing.
@@ -21,10 +21,9 @@ export function ownerSeesLine(owner: string, ownerSeesClaims: boolean): string {
 }
 
 /** An item's claims as one viewer sees them. */
-export interface ItemClaims {
+export interface ItemClaims extends Wanted {
   /** "Ada wants": the gifter's view. */
   wants: string;
-  quantity: number;
   /** Absent when the viewer may not see claims (spec §5.1). */
   claims?: readonly Claim[];
   /** The claims this browser made (D45). */
@@ -37,8 +36,8 @@ export function mineOf({ claims = [], ownIds }: ItemClaims): number {
 }
 
 /** Whether nothing is left to claim. Claims the viewer may not see never make an item taken. */
-export function isTaken({ quantity, claims }: ItemClaims): boolean {
-  return claims !== undefined && remainingOf(quantity, total(claims)) === 0;
+export function isTaken(item: ItemClaims): boolean {
+  return item.claims !== undefined && remainingOf(item, total(item.claims)) === 0;
 }
 
 /**
@@ -49,7 +48,7 @@ export function countLine(item: ItemClaims): string | null {
   const { wants, quantity, claims = [], ownIds } = item;
   const want = quantity > 1 ? `${wants} ${quantity}.` : null;
   if (claims.length === 0) return want;
-  const remaining = remainingOf(quantity, total(claims));
+  const remaining = remainingOf(item, total(claims));
   if (remaining === 0) return null;
   const parts = claims
     .filter((claim) => !ownIds?.has(claim.id))

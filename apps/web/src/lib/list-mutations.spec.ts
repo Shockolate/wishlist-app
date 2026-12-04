@@ -132,7 +132,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
 
   it('sends a move queued behind an add with the new item in it (Review Focus 2)', async () => {
     const t = setup(item(1), item(2));
-    const adding = t.run(t.mutations.create, { title: 'Item 3', quantity: 1 });
+    const adding = t.run(t.mutations.create, { title: 'Item 3', quantity: 1, noLimit: false });
     const moving = t.run(t.mutations.move, { id: item(2).id, toIndex: 0 });
     await vi.waitFor(() => expect(t.order()).toEqual([item(2).id, item(1).id]));
     // The move waits its turn: only the add has gone out.
@@ -265,7 +265,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
     void t.client.invalidateQueries({ queryKey: WISHLIST_KEY });
     await vi.waitFor(() => expect(t.sent).toHaveLength(1));
     expect(t.sent[0]?.method).toBe('GET');
-    const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 1 });
+    const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 1, noLimit: false });
     await vi.waitFor(() => expect(t.sent).toHaveLength(2));
     expect(t.sent[1]?.method).toBe('POST');
     // The GET that was cancelled would have answered from before the add. Its late answer is dropped.
@@ -309,7 +309,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
   ])('refetches the list after %s', async (_name, status, code) => {
     const t = setup(item(1));
     t.watch();
-    const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 1 });
+    const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 1, noLimit: false });
     await vi.waitFor(() => expect(t.sent).toHaveLength(1));
     t.answer(0, problem(status, code));
     await expect(adding).rejects.toThrow(code);
@@ -334,7 +334,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
   ])('does not refetch the list after %s', async (_name, status, code) => {
     const t = setup(item(1));
     t.watch();
-    const adding = t.run(t.mutations.create, { title: 'x', quantity: 1 });
+    const adding = t.run(t.mutations.create, { title: 'x', quantity: 1, noLimit: false });
     await vi.waitFor(() => expect(t.sent).toHaveLength(1));
     t.answer(0, problem(status, code));
     await expect(adding).rejects.toThrow(code);
@@ -344,12 +344,12 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
 
   it('adds the item the API returns, and replaces an edited one with the API’s copy', async () => {
     const t = setup(item(1));
-    const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 2 });
+    const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 2, noLimit: false });
     await vi.waitFor(() => expect(t.sent).toHaveLength(1));
     expect(t.sent[0]).toEqual({
       method: 'POST',
       path: '/api/wishlist/items',
-      body: { title: 'Item 2', quantity: 2 },
+      body: { title: 'Item 2', quantity: 2, noLimit: false },
     });
     t.answer(0, json(201, item(2, { quantity: 2 })));
     await adding;
@@ -366,7 +366,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
 
   it('leaves the list alone after a validation error, which the form shows', async () => {
     const t = setup(item(1));
-    const adding = t.run(t.mutations.create, { title: 'x', quantity: 1 });
+    const adding = t.run(t.mutations.create, { title: 'x', quantity: 1, noLimit: false });
     await vi.waitFor(() => expect(t.sent).toHaveLength(1));
     t.answer(0, problem(400, ErrorCode.VALIDATION_FAILED));
     await expect(adding).rejects.toThrow('400 VALIDATION_FAILED');
@@ -379,6 +379,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
       const adding = t.run(t.mutations.create, {
         title: 'Item 2',
         quantity: 1,
+        noLimit: false,
         tags: [{ name: 'Garden' }, { id: tag(1).id }],
       });
       await vi.waitFor(() => expect(t.sent).toHaveLength(1));
@@ -411,7 +412,7 @@ describe('the list’s mutation queue (spec §7, Plan 3b rules 2–4)', () => {
 
     it('still saves against an API that sends no tags', async () => {
       const t = setup(item(1));
-      const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 1 });
+      const adding = t.run(t.mutations.create, { title: 'Item 2', quantity: 1, noLimit: false });
       await vi.waitFor(() => expect(t.sent).toHaveLength(1));
       t.answer(0, json(201, item(2)));
       await adding;

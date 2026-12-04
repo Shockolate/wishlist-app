@@ -40,6 +40,8 @@ export interface ItemFormValues {
   priceText: string;
   note: string;
   quantity: number;
+  /** No limit (D119). Carried through the edit form, or the schema's default would clear it. */
+  noLimit: boolean;
   /**
    * The item's whole tag set. The edit form sends it only when it changed, and the add form only
    * when it isn't empty (Plan 7b ruling 5).
@@ -60,6 +62,7 @@ export function prefill(
     priceText: response?.priceText ?? '',
     note: '',
     quantity: 1,
+    noLimit: false,
     tags: [],
   };
 }
@@ -111,6 +114,7 @@ export function formValuesOf(item: Item): ItemFormValues {
     priceText: item.priceText ?? '',
     note: item.note ?? '',
     quantity: item.quantity,
+    noLimit: item.noLimit ?? false,
     tags: (item.tagIds ?? []).map((id) => ({ id })),
   };
 }

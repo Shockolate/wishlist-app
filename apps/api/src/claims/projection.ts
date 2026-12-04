@@ -32,12 +32,13 @@ export function seesClaims(viewer: Viewer): boolean {
  * An owner never gets `claims`, so no claimer's name or claim ID can reach them. Where a field is
  * not sent it is absent, not empty, so not even "nothing is claimed yet" reaches an owner who has
  * not opted in (success criterion 4). `claimed` is the sum of the quantities, unclamped, so it can
- * exceed an item's quantity after the owner lowers it (D19); `remaining` never goes below 0.
+ * exceed an item's quantity after the owner lowers it (D19); `remaining` never goes below 0, and
+ * is always 99 on a No limit item (D119).
  *
  * The spec writes `projectWishlist(wishlist, items, claims, viewer)`; the list's one input, its
  * opt-in, travels in the owner viewer instead (Plan 4a rule 1).
  */
-export function projectWishlist<T extends { id: string; quantity: number }>(
+export function projectWishlist<T extends { id: string; quantity: number; noLimit: boolean }>(
   items: readonly T[],
   claims: readonly ClaimRow[],
   viewer: Viewer,
@@ -52,7 +53,7 @@ export function projectWishlist<T extends { id: string; quantity: number }>(
   return items.map((item) => {
     const own = byItem.get(item.id) ?? [];
     const claimed = own.reduce((sum, claim) => sum + claim.quantity, 0);
-    const remaining = remainingOf(item.quantity, claimed);
+    const remaining = remainingOf(item, claimed);
     return viewer.kind === 'owner'
       ? { ...item, remaining, claimed }
       : { ...item, remaining, claims: own };

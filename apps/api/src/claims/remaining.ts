@@ -1,11 +1,11 @@
-import { remainingOf } from '@wishlist/contracts';
+import { remainingOf, type Wanted } from '@wishlist/contracts';
 
 // The formula lives in contracts, so the editor recomputes it the same way (Plan 4b rule 13).
 export { remainingOf };
 
 /** A new claim may take at most what's left (spec §6.3). */
-export function fitsNewClaim(requested: number, quantity: number, claimed: number): boolean {
-  return requested <= remainingOf(quantity, claimed);
+export function fitsNewClaim(requested: number, item: Wanted, claimed: number): boolean {
+  return requested <= remainingOf(item, claimed);
 }
 
 /**
@@ -16,8 +16,8 @@ export function fitsNewClaim(requested: number, quantity: number, claimed: numbe
 export function fitsChangedClaim(
   next: number,
   current: number,
-  quantity: number,
+  item: Wanted,
   claimed: number,
 ): boolean {
-  return next <= remainingOf(quantity, claimed) + current;
+  return next <= remainingOf(item, claimed) + current;
 }

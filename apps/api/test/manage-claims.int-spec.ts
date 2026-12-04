@@ -93,6 +93,7 @@ describe('GET /claims/:manageToken (spec §5)', () => {
         priceText: null,
         note: null,
         quantity: 3,
+        noLimit: false,
       },
       wishlistTitle: "Ada's wishlist",
       ownerDisplayName: 'Ada',

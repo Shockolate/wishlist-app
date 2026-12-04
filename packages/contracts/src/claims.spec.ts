@@ -7,6 +7,7 @@ import {
   CreateClaimResponseSchema,
   SharedWishlistResponseSchema,
   UpdateClaimRequestSchema,
+  mostFor,
   remainingOf,
 } from './claims.js';
 import { ErrorCode } from './error-codes.js';
@@ -214,8 +215,22 @@ describe('CAPABILITY_TOKEN_PATTERN (spec §4)', () => {
 
 describe('remainingOf (spec §2)', () => {
   it('is what the owner wants less what is claimed, never below 0', () => {
-    expect(remainingOf(3, 1)).toBe(2);
-    expect(remainingOf(2, 2)).toBe(0);
-    expect(remainingOf(1, 3)).toBe(0);
+    expect(remainingOf({ quantity: 3, noLimit: false }, 1)).toBe(2);
+    expect(remainingOf({ quantity: 2, noLimit: false }, 2)).toBe(0);
+    expect(remainingOf({ quantity: 1, noLimit: false }, 3)).toBe(0);
+  });
+
+  it('a No limit item always has 99 left, however many are claimed (D119)', () => {
+    expect(remainingOf({ quantity: 1, noLimit: true }, 0)).toBe(99);
+    expect(remainingOf({ quantity: 1, noLimit: true }, 240)).toBe(99);
+    expect(remainingOf({ quantity: 3, noLimit: false }, 2)).toBe(1);
+    expect(remainingOf({ quantity: 3, noLimit: undefined }, 5)).toBe(0);
+  });
+});
+
+describe('mostFor', () => {
+  it('a changed claim holds at most 99', () => {
+    expect(mostFor(99, 4)).toBe(99);
+    expect(mostFor(1, 2)).toBe(3);
   });
 });

@@ -231,7 +231,7 @@ export class GiftsService {
       linkId: row.linkId,
       claim: row.claim,
       item: row.item,
-      remaining: remaining.get(row.item.id) ?? row.item.quantity,
+      remaining: remaining.get(row.item.id) ?? remainingOf(row.item, 0),
       wishlistTitle: row.wishlistTitle,
       ownerDisplayName: row.ownerDisplayName,
       shareUrl: shareUrl(this.env.APP_ORIGIN, row.shareToken),
@@ -284,7 +284,7 @@ async function remainingByItem(tx: Transaction, rows: LiveRow[]): Promise<Map<st
     .groupBy(claims.itemId);
   const claimed = new Map(totals.map((row) => [row.itemId, row.total]));
   return new Map(
-    rows.map((row) => [row.item.id, remainingOf(row.item.quantity, claimed.get(row.item.id) ?? 0)]),
+    rows.map((row) => [row.item.id, remainingOf(row.item, claimed.get(row.item.id) ?? 0)]),
   );
 }
 

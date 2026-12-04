@@ -9,5 +9,6 @@ export const ITEM_COLUMNS = {
   priceText: items.priceText,
   note: items.note,
   quantity: items.quantity,
+  noLimit: items.noLimit,
   position: items.position,
 };
