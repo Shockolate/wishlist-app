@@ -1,6 +1,6 @@
 # No limit items, and a quantity you can type (D119)
 
-Status: draft, awaiting Ted's approval.
+Status: approved by Ted, 2026-12-04.
 
 ## Why
 
