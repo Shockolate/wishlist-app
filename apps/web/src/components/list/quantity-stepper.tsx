@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { shownQuantity, typeQuantity, type Draft } from '@/lib/typed-quantity';
+import { cn } from '@/lib/utils';
 import { MinusIcon, PlusIcon } from './icons';
 
 const MIN = 1;
@@ -18,12 +19,15 @@ export function QuantityStepper({
   onChange,
   max = MAX,
   hint,
+  disabled = false,
 }: {
   id: string;
   value: number;
   onChange: (value: number) => void;
   max?: number;
   hint?: string | undefined;
+  /** Switched off, as on a No limit item (D119): the number is kept. */
+  disabled?: boolean;
 }) {
   const labelId = `${id}-label`;
   const hintId = hint ? `${id}-hint` : undefined;
@@ -50,13 +54,16 @@ export function QuantityStepper({
         role="group"
         aria-labelledby={labelId}
         aria-describedby={hintId}
-        className="flex h-12 items-center rounded-control border-[1.5px] border-input bg-card"
+        className={cn(
+          'flex h-12 items-center rounded-control border-[1.5px] border-input bg-card',
+          disabled && 'opacity-50',
+        )}
       >
         <button
           type="button"
           ref={fewer}
           aria-label="Fewer"
-          disabled={value <= MIN}
+          disabled={disabled || value <= MIN}
           onClick={() => step(value - 1)}
           className={STEP}
         >
@@ -67,6 +74,7 @@ export function QuantityStepper({
           type="text"
           inputMode="numeric"
           autoComplete="off"
+          disabled={disabled}
           aria-describedby={hintId}
           value={shownQuantity(draft, value)}
           onChange={(event) => {
@@ -97,7 +105,7 @@ export function QuantityStepper({
           type="button"
           ref={more}
           aria-label="More"
-          disabled={value >= max}
+          disabled={disabled || value >= max}
           onClick={() => step(value + 1)}
           className={STEP}
         >
