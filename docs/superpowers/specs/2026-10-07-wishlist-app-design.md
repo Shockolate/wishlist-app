@@ -749,7 +749,7 @@ When a dependency fails, the behavior is fixed per service:
 | Turnstile | Refuse the email-sending endpoints and tell the user to try again later |
 | Resend | The endpoint still returns `202`: email is delivered in the background, after the response (Plan 2a). The error is logged (Sentry from Plan 5b), and the user can resend |
 | Unfurl target | `200` with empty fields; the owner fills them in by hand |
-| Neon cold start | The `pg` connect timeout is 10 s. Non-idempotent writes aren't retried |
+| Neon cold start | The `pg` connect timeout is 20 s: a production start once took 10.6 s. Non-idempotent writes aren't retried |
 
 ## 10. Environments, CI/CD and operations
 
