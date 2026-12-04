@@ -82,7 +82,7 @@ test('raising past what is left says so, and sets the most (spec §2)', async ({
   await expect(
     gifter.getByRole('alert').filter({ hasText: 'Someone else claimed some' }),
   ).toHaveText('Someone else claimed some, so you can have up to 2 now. We’ve set how many to 2.');
-  await expect(gifter.getByRole('group', { name: 'How many' }).locator('output')).toHaveText('2');
+  await expect(gifter.getByRole('textbox', { name: 'How many' })).toHaveValue('2');
 });
 
 test('cancelling asks first, then the link stops working (spec §2)', async ({

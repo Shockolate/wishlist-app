@@ -285,10 +285,29 @@ test('the quantity stepper hands focus on when a button reaches its limit', asyn
   const more = page.getByRole('button', { name: 'More' });
   const fewer = page.getByRole('button', { name: 'Fewer' });
   await more.click();
-  await expect(page.getByRole('group', { name: 'How many' })).toContainText('2');
+  await expect(page.getByRole('textbox', { name: 'How many' })).toHaveValue('2');
   await fewer.click();
   await expect(fewer).toBeDisabled();
   await expect(more).toBeFocused();
+});
+
+test('the quantity can be typed (D119)', async ({ page, baseURL }) => {
+  await verifiedOwner(page, baseURL ?? '', 'typed');
+  await page.goto('/list');
+  await addThroughTheBox(page, 'https://hanker-e2e.invalid/kettle');
+  await page.getByLabel('Title').fill('Enamel kettle');
+  const many = page.getByRole('textbox', { name: 'How many' });
+  await expect(many).toHaveValue('1');
+  await many.click();
+  await page.keyboard.type('99');
+  await expect(many).toHaveValue('99');
+  await expect(page.getByRole('button', { name: 'More' })).toBeDisabled();
+  await many.fill('');
+  await many.blur();
+  await expect(many).toHaveValue('99');
+  await many.fill('');
+  await many.press('Enter');
+  await expect(rowsOf(page).first()).toContainText('99 wanted');
 });
 
 test('removing the photo moves focus to the Photo link field', async ({ page, baseURL }) => {

@@ -130,8 +130,12 @@ test('the stepper stops at what is left, and the name is remembered', async ({
   await expect(sheet).toContainText('Ada wants 3. Sam is getting 1, so 2 are left.');
   await expect(sheet.getByText('Up to 2')).toBeVisible();
   await sheet.getByRole('button', { name: 'More' }).click();
-  await expect(sheet.getByRole('group', { name: 'How many' }).locator('output')).toHaveText('2');
+  const howMany = sheet.getByRole('textbox', { name: 'How many' });
+  await expect(howMany).toHaveValue('2');
   await expect(sheet.getByRole('button', { name: 'More' })).toBeDisabled();
+  await howMany.click();
+  await gifter.keyboard.type('9');
+  await expect(howMany).toHaveValue('2');
   await sheet.getByLabel('Your name').fill('Priya');
   await sheet.getByRole('button', { name: 'Claim it' }).click();
   await gifter.getByRole('button', { name: 'Back to Ada’s list' }).click();
@@ -185,7 +189,7 @@ test('resets the stepper when someone else took some first (spec §7 step 4)', a
   await expect(sheet.getByRole('alert')).toHaveText(
     'Someone else claimed some while you were choosing, so only 1 is left. We’ve set how many to 1.',
   );
-  await expect(sheet.getByRole('group', { name: 'How many' }).locator('output')).toHaveText('1');
+  await expect(sheet.getByRole('textbox', { name: 'How many' })).toHaveValue('1');
   // The description follows the refreshed page too, not the item as it was when the sheet opened.
   await expect(sheet).toContainText('Ada wants 3. Sam is getting 2, so 1 is left.');
   await sheet.getByRole('button', { name: 'Claim the last one' }).click();

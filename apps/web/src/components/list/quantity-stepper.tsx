@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { shownQuantity, typeQuantity, type Draft } from '@/lib/typed-quantity';
 import { MinusIcon, PlusIcon } from './icons';
 
 const MIN = 1;
@@ -8,8 +9,8 @@ const MAX = 99;
 const STEP = 'inline-flex size-11 items-center justify-center rounded-control disabled:opacity-30';
 
 /**
- * "How many": 1–99 (spec §2), or fewer where less is left. The number is an <output>, so a change
- * is announced.
+ * "How many": 1–99 (spec §2), or fewer where less is left. The number can be typed or stepped
+ * (D119). A button press, or a typed number cut to the most, is also announced.
  */
 export function QuantityStepper({
   id,
@@ -28,17 +29,23 @@ export function QuantityStepper({
   const hintId = hint ? `${id}-hint` : undefined;
   const fewer = useRef<HTMLButtonElement>(null);
   const more = useRef<HTMLButtonElement>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [announced, setAnnounced] = useState('');
+  // Set by focus, so the mouseup of the same click doesn't drop the selection focus just made.
+  const justFocused = useRef(false);
   // A button that disables itself drops focus to <body>; hand it to the other one first.
   const step = (next: number) => {
+    setDraft(null);
+    setAnnounced(String(next));
     onChange(next);
     if (next <= MIN) more.current?.focus();
     if (next >= max) fewer.current?.focus();
   };
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={labelId} className="text-[15px] font-semibold">
+      <label id={labelId} htmlFor={id} className="text-[15px] font-semibold">
         How many
-      </span>
+      </label>
       <div
         role="group"
         aria-labelledby={labelId}
@@ -55,9 +62,37 @@ export function QuantityStepper({
         >
           <MinusIcon />
         </button>
-        <output id={id} className="min-w-6 text-center text-[17px] font-semibold">
-          {value}
-        </output>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-describedby={hintId}
+          value={shownQuantity(draft, value)}
+          onChange={(event) => {
+            const typed = typeQuantity(event.target.value, max, value);
+            setDraft(typed.draft);
+            setAnnounced(typed.clamped ? String(typed.value) : '');
+            if (typed.value !== value) onChange(typed.value);
+          }}
+          onFocus={(event) => {
+            event.target.select();
+            justFocused.current = true;
+          }}
+          onMouseUp={(event) => {
+            if (justFocused.current) event.preventDefault();
+            justFocused.current = false;
+          }}
+          onBlur={() => {
+            justFocused.current = false;
+            setDraft(null);
+          }}
+          // Enter submits without a blur: the box shows what is about to be sent.
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') setDraft(null);
+          }}
+          className="h-11 w-11 rounded-control bg-transparent text-center text-[17px] font-semibold text-foreground"
+        />
         <button
           type="button"
           ref={more}
@@ -69,6 +104,9 @@ export function QuantityStepper({
           <PlusIcon />
         </button>
       </div>
+      <span aria-live="polite" className="sr-only">
+        {announced}
+      </span>
       {hint ? (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}

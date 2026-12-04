@@ -156,7 +156,7 @@ test('Change opens the card in place, saves a new name and quantity, and a 409 r
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('Gina');
   await expect(blanketCard.getByText('Up to 4, with 3 still unclaimed')).toBeVisible();
-  const howMany = blanketCard.getByRole('group', { name: 'How many' }).locator('output');
+  const howMany = blanketCard.getByRole('textbox', { name: 'How many' });
   await expectAccessible(gifter);
   await gifter.setViewportSize(PHONE);
   await expectNoSidewaysScroll(gifter);
@@ -172,7 +172,7 @@ test('Change opens the card in place, saves a new name and quantity, and a 409 r
   await expect(name).toHaveValue('Gina');
   await name.fill('Gina B.');
   await blanketCard.getByRole('button', { name: 'More' }).click();
-  await expect(howMany).toHaveText('2');
+  await expect(howMany).toHaveValue('2');
   await blanketCard.getByRole('button', { name: 'Save' }).click();
   await expect(name).toHaveCount(0);
   await expect(blanketCard).toContainText('You’re getting 2');
@@ -194,14 +194,14 @@ test('Change opens the card in place, saves a new name and quantity, and a 409 r
   await expect(name).toHaveValue('Gina B.');
   await blanketCard.getByRole('button', { name: 'More' }).click();
   await blanketCard.getByRole('button', { name: 'More' }).click();
-  await expect(howMany).toHaveText('4');
+  await expect(howMany).toHaveValue('4');
   const other = await guest(browser, base);
   await claimViaApi(other.request, base, momToken, blanket.id, { claimerName: 'Pat', quantity: 2 });
   await blanketCard.getByRole('button', { name: 'Save' }).click();
   await expect(
     blanketCard.getByText('Someone else claimed some, so you can have up to 2 now.'),
   ).toBeVisible();
-  await expect(howMany).toHaveText('2');
+  await expect(howMany).toHaveValue('2');
   await expect(blanketCard.getByText('Up to 2', { exact: true })).toBeVisible();
   await expectAccessible(gifter);
   // The card stays open, and the claim is as it was.
