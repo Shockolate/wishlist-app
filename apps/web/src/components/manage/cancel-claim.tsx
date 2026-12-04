@@ -19,6 +19,7 @@ import { NoContentSchema } from '@/lib/api-client';
 import { browserApi } from '@/lib/browser-api';
 import { dropRecord, updateRecords } from '@/lib/claim-records';
 import { errorMessage, hasCode } from '@/lib/messages';
+import { cancelClaimLine } from '@/lib/share-copy';
 
 /** Cancel the claim, after a confirmation (spec §2). The link stops working, so it's forgotten. */
 export function CancelClaim({
@@ -63,7 +64,7 @@ export function CancelClaim({
         <AlertDialogContent>
           <AlertDialogTitle>Cancel your claim?</AlertDialogTitle>
           <AlertDialogDescription>
-            {details.item.title} goes back on the list for someone else.
+            {cancelClaimLine(details.item.title, details.item.noLimit)}
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep my claim</AlertDialogCancel>

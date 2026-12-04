@@ -152,7 +152,7 @@ export function ChangeGiftForm({ gift, onClose }: { gift: Gift; onClose: () => v
         value={quantity}
         onChange={setQuantity}
         max={max}
-        hint={manageHint(gift.remaining, gift.claim.quantity)}
+        hint={manageHint(gift.remaining, gift.claim.quantity, gift.item.noLimit)}
       />
       {formError ? <Notice tone="error">{formError}</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -170,7 +170,9 @@ export function ChangeGiftForm({ gift, onClose }: { gift: Gift; onClose: () => v
             }}
           >
             <AlertDialogTitle>Let this go?</AlertDialogTitle>
-            <AlertDialogDescription>{letGoText(gift.ownerDisplayName)}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {letGoText(gift.ownerDisplayName, gift.item.noLimit)}
+            </AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={letting}>Keep it</AlertDialogCancel>
               <AlertDialogAction

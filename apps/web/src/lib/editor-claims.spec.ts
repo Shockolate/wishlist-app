@@ -79,6 +79,13 @@ describe('ownerShareLines (the owner’s own share page)', () => {
     });
   });
 
+  it('says the owner is happy to get more than one on a No limit item (D119)', () => {
+    expect(ownerShareLines({ quantity: 1, noLimit: true, claimed: 3 })).toEqual({
+      want: 'You’re happy to get more than one.',
+      claim: { text: '3 claimed', kind: 'some' },
+    });
+  });
+
   it('has only the claim line for one wanted', () => {
     expect(ownerShareLines({ quantity: 1, claimed: 0 })).toEqual({
       want: null,

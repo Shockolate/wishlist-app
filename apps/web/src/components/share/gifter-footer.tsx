@@ -19,7 +19,7 @@ export function GifterFooter({ item, ownerName }: { item: SharedItem; ownerName:
     item.claims?.some((claim) => claim.id === record.claimId),
   );
   const status: ItemClaims = {
-    wants: `${ownerName} wants`,
+    owner: ownerName,
     quantity: item.quantity,
     noLimit: item.noLimit,
     ...(item.claims ? { claims: item.claims } : {}),

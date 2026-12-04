@@ -31,9 +31,14 @@ export function goneLine(note: GoneGift): string {
     : 'This claim was cancelled through its link.';
 }
 
-/** What the Let it go confirmation says: the item goes back to the owner's list for others. */
-export function letGoText(ownerDisplayName: string): string {
-  return `Someone else can get this for ${ownerDisplayName} instead.`;
+/**
+ * What the Let it go confirmation says: the item goes back to the owner's list for others. A No
+ * limit item never left it (D119).
+ */
+export function letGoText(ownerDisplayName: string, noLimit: boolean | undefined): string {
+  return noLimit
+    ? `Others can still get this for ${ownerDisplayName}.`
+    : `Someone else can get this for ${ownerDisplayName} instead.`;
 }
 
 /**

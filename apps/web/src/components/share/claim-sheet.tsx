@@ -206,18 +206,13 @@ export function ClaimSheet({
     });
   };
 
+  const wanted = { quantity: item.quantity, noLimit: item.noLimit };
   const description =
     phase.kind === 'done'
-      ? claimedLine(
-          phase.claim.claim.quantity,
-          item.quantity,
-          ownerName,
-          phase.claim.claim.claimerName,
-        )
+      ? claimedLine(phase.claim.claim.quantity, wanted, ownerName, phase.claim.claim.claimerName)
       : (countLine({
-          wants: `${ownerName} wants`,
-          quantity: item.quantity,
-          noLimit: item.noLimit,
+          owner: ownerName,
+          ...wanted,
           ...(item.claims ? { claims: item.claims } : {}),
         }) ?? 'Claiming marks it as taken for everyone else.');
 
@@ -293,7 +288,7 @@ export function ClaimSheet({
               value={quantity}
               onChange={setQuantity}
               max={max}
-              hint={stepperHint(max)}
+              hint={stepperHint(max, item.noLimit)}
             />
             <p className="flex items-start gap-2 text-sm leading-snug text-muted-foreground">
               {ownerSeesClaims ? null : <EyeOffIcon />}

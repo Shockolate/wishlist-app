@@ -69,7 +69,8 @@ These are explicit so they don't creep in:
   | `priceText` | Optional, at most 50 visible characters (D36) |
   | `note` | Optional, at most 1000 characters. This is the owner's comment to gifters |
   | `tags` | 0–10 per item, by the tag rule in the [tags design](2026-10-21-item-tags-and-filters-design.md) §3 |
-  | `quantity` | 1–99 |
+  | `quantity` | 1–99, typed or stepped. Kept but meaningless while `noLimit` is on |
+  | `noLimit` | Off by default. The item has no wanted number and never fills up, for things like gift cards ([D119](2026-12-04-item-no-limit-design.md)) |
   | `position` | Set by the server |
 
 - A list holds at most **200 items**.
@@ -83,11 +84,12 @@ These are explicit so they don't creep in:
 - A claim has a `claimerName` (1–50 visible characters, the display-name rule: D35, D41), a `quantity` of at least 1, and a private **manage link**.
 - **Remaining** = `greatest(0, item.quantity − Σ claim.quantity)`.
   - Remaining is always computed, never stored.
+  - On a No limit item remaining is always 99, the most one claim may hold, however much is claimed, so no claim is ever refused for it (D119).
   - A new claim, or an increase to an existing claim, may not exceed remaining at the moment it's written. This is enforced transactionally (§6.3).
-- **Owners may lower an item's quantity below what's been claimed.** The API doesn't refuse it, because refusing would tell the owner something was claimed. Gifters then see the item as fully claimed.
+- **Owners may lower an item's quantity below what's been claimed.** The API doesn't refuse it, because refusing would tell the owner something was claimed. Gifters then see the item as fully claimed. Turning No limit off with more claimed than the quantity is the same case, and it frees or loses no claim.
 - Through its manage link, a claimer can:
   - change their name,
-  - change the quantity, as long as the new quantity is at least 1 and at most remaining plus their current quantity,
+  - change the quantity, as long as the new quantity is at least 1, at most remaining plus their current quantity, and never past 99,
   - or delete the claim.
 - If the item, the list, or the owner's account is deleted, the claim is deleted with it. The manage page then says: *"This claim no longer exists. The owner may have removed the item."*
 - **Your gifts (Plan 10b, D76–D81).** A claim can be **linked** to a signed-in gifter's account, and the account's linked claims appear on one page, across lists.
@@ -242,6 +244,7 @@ items (
   price_text    text,
   note          text,
   quantity      int  NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  no_limit      boolean NOT NULL DEFAULT false,
   position      int  NOT NULL,
   created_at, updated_at
 );
@@ -384,7 +387,8 @@ An item or tag ID that belongs to another user's list, or isn't a UUID, returns 
 | `DELETE /claims/:manageToken/link` | none; a verified session | **Not mine.** `204`, and a no-op unless the link is the session's. `401 UNAUTHENTICATED` without a session, or `404 NOT_FOUND` |
 
 - `shareUrl` in the claim response is the wishlist's **current** share URL, so it stays correct after a rotation. The manage token itself is the authorization.
-- Each item in the `GET /shared` response has: `id, title, url, imageUrl, priceText, note, quantity, tagIds`, and `remaining`, `claimed` and `claims[] {id, claimerName, quantity}` as §5.1's table says (guests get `remaining` and `claims[]`; an opted-in owner gets `remaining` and `claimed`). The `item` in `GET /claims` has the same fields, without `claims[]`, `claimed` and `tagIds`.
+- Each item in the `GET /shared` response has: `id, title, url, imageUrl, priceText, note, quantity, noLimit, tagIds`, and `remaining`, `claimed` and `claims[] {id, claimerName, quantity}` as §5.1's table says (guests get `remaining` and `claims[]`; an opted-in owner gets `remaining` and `claimed`). The `item` in `GET /claims` has the same fields, without `claims[]`, `claimed` and `tagIds`.
+- Every item in a response carries `noLimit` (D119), declared optional (§10, expand/contract; absent means off). `POST /wishlist/items` defaults it to off and `PATCH` leaves it alone when omitted. On a No limit item `remaining` is 99, `claimed` may pass 99, and no claim write answers `CLAIM_EXCEEDS_REMAINING`.
 - Claims are only ever changed by **manage token**. A claim ID grants nothing.
 - `ownerSeesClaims` is the list's `showClaimsToOwner`, sent to every viewer so the pages can say which way it's set (D40). It's a setting, not claim data.
 - `manageUrl` is `APP_ORIGIN/c/<manageToken>`, built by the API next to `shareUrl` so both links come from one place. The token is stored only as its SHA-256 (§4).
@@ -478,7 +482,7 @@ There are no CSRF tokens.
 
 1. `SELECT … FROM items WHERE id = $1 AND wishlist_id = $2 FOR UPDATE`. This serializes all claim writes for that item.
 2. `SELECT coalesce(sum(quantity), 0) FROM claims WHERE item_id = $1`.
-3. If `requested > item.quantity − sum`, return `409 CLAIM_EXCEEDS_REMAINING` with the current remaining.
+3. If `requested > item.quantity − sum`, return `409 CLAIM_EXCEEDS_REMAINING` with the current remaining. On a No limit item remaining is 99 whatever the sum (D119).
 4. Otherwise, insert the claim.
 
 **Updating a claim** uses the same transaction shape: lock the claim's item `FOR UPDATE`, then re-read the claim under that lock, since it may have been deleted meanwhile (`404`). The new quantity may be at most `remaining + current`, §2's rule (amended in Plan 4a).
@@ -610,7 +614,7 @@ These are the initial values. They're configurable, and every limited endpoint r
 
 1. The gifter taps "I'll get this". A bottom sheet opens with:
    - a name field, prefilled from `localStorage`;
-   - a quantity stepper, between 1 and remaining.
+   - a quantity stepper, between 1 and remaining, which can also be typed into. On a No limit item it goes to 99 with no "Up to" hint, and the sheet says that more than one is welcome (D119).
 2. On `201`, the sheet shows the manage link with **Copy** and **Share** buttons. Share uses the Web Share API. The copy reads: "Save this link to change or cancel your claim."
 3. `localStorage` keeps every claim this browser knows under one key, `hanker:claims`, as `[{itemId, manageToken, claimId?}]` (D45). Item IDs are unique on their own, so a rotated share link keeps them. The record is written **before** the claim is sent (D42) and gets its `claimId` from the `201`. A returning gifter on the same browser sees "You're getting 1 · Change": the share page matches records to `item.claims[].id`, drops records whose claim is gone, and resolves a record without a `claimId` (a lost response) through `GET /claims/:manageToken`. Opening a manage link saves its record too, so another device learns the claim.
 4. On a `409`, the stepper resets to the new remaining count and the sheet explains why.
@@ -629,14 +633,15 @@ These follow the Plan 4b mockups, on the same canvas as the editor's.
 - **A signed-in owner on a manage link (D82).** `/c` shows the heading "Your claim" and "This link is for a claim on your own list, so Hanker keeps it hidden from you.", with a link back to the editor. It shows no claim data and saves nothing to `hanker:claims`.
 - **A dead share link** gets its own page: the link may be mistyped or replaced, and a saved claim link still works. A dead manage link says *"This claim no longer exists."* (§2). Cancelling a claim shows its confirmation in the browser, since the link stops working.
 - **The spoiler toggle** is a switch on `/settings`, labelled "Show how many are claimed" (D75). Turning it on asks first, and the confirmation says names are never shown; turning it off doesn't, and removes the claim fields (`claimed` and `remaining`) from the editor's cache before the request returns, so the browser never keeps claim data the owner has turned off (§1, criterion 4).
-- **The claim lines on the owner's list and share page,** when the owner has opted in, are counts and never names (D75): "None claimed yet", "3 of 5 claimed", "All 5 claimed" ("Claimed" for a quantity of 1). Over-claimed (D19) reads "3 of 2 claimed". Item writes don't return claims, so the cache keeps an item's `claimed` across an edit and recomputes `remaining` from it with the shared `remainingOf` from `contracts`.
+- **The claim lines on the owner's list and share page,** when the owner has opted in, are counts and never names (D75): "None claimed yet", "3 of 5 claimed", "All 5 claimed" ("Claimed" for a quantity of 1). Over-claimed (D19) reads "3 of 2 claimed". A No limit item reads "None claimed yet" or "3 claimed", and never as taken (D119). Item writes don't return claims, so the cache keeps an item's `claimed` across an edit and recomputes `remaining` from it with the shared `remainingOf` from `contracts`.
+- **A No limit item (D119)** never reads as taken. Its card says "Sam is happy to get more than one." and who is getting it, with nothing left to count down; the owner's own share page says "You're happy to get more than one." Cancelling a claim on it says it stays on the list, since it never left. The [design](2026-12-04-item-no-limit-design.md) has the wording.
 - **The gifter lines (D40)** say "Sam can see how many are claimed, but never who's getting them" when the setting is on.
 
 ### Your gifts (Plan 10b)
 
 - **The page.** A **Your gifts** tab sits in the signed-in header between **Your list** and **Settings**. `/gifts` is a Server Component with client islands, like `/s` and `/c`: every write goes through `browserApi` and then `router.refresh()`, and TanStack Query isn't used. An unconfirmed email gets the confirm-email notice instead of the page. A signed-out visitor is sent to log in and returns to `/gifts`.
 - **Layout.** A heading, then a line such as "7 things for 3 people · 2 bought" (the "· 0 bought" is left out). Groups per list are headed by the owner's display name, with an **Open list** link to the list's current share URL. A card shows the photo or idea tile, title, price, "you’re getting N", the owner's note when there is one, **Shop** (the one terracotta action, only when the item has a link, `rel="noopener noreferrer"`), a **Bought** checkbox that saves at once and needs no confirmation, and **Change**.
-- **Change** opens the card in place: the name, a quantity stepper capped at remaining plus the current quantity (with the `/c` hint), **Let it go** (after a confirmation: "Someone else can get this for Sam instead"), **Close** and **Save**. A `409` resets the stepper to the new maximum and says why, as on `/c`. A `404` (the claim went meanwhile) refreshes the page, and the card turns into a note.
+- **Change** opens the card in place: the name, a quantity stepper capped at remaining plus the current quantity (with the `/c` hint), **Let it go** (after a confirmation: "Someone else can get this for Sam instead", or on a No limit item "Others can still get this for Sam"), **Close** and **Save**. A `409` resets the stepper to the new maximum and says why, as on `/c`. A `404` (the claim went meanwhile) refreshes the page, and the card turns into a note.
 - **A note** is a dashed card with the item's title, its reason ("Sam took this off their list. Your claim is gone." or "This claim was cancelled through its link.") and **Clear**.
 - **Empty state:** "Nothing here yet. Claim something while you’re signed in, or open a claim link you saved, and it shows up here."
 - **The claim sheet, signed in.** With `viewer`, the name is prefilled from the account's display name, which wins over `hanker:claimerName` while signed in (D81), and one line reads "You’ll also find this on Your gifts." After a `201` with `onYourGifts`, the done state adds **See Your gifts** beside the manage link. The sheet still mints the token and writes `hanker:claims` first (D42, D45). Without `viewer`, the sheet is unchanged, and the done state adds one line under the manage link: "Have a Hanker account? Open the link while you’re signed in, and the claim is kept on Your gifts on any device." It says how Your gifts works and offers no sign-up or sign-in button, since a gifter needs no account (D76; Ted, 2026-10-28).
@@ -652,7 +657,7 @@ The editor is layout A from the Plan 3b mockups: compact rows, edited in place (
   - Anything else opens the add form, titled with the text.
   - A failed or rate-limited unfurl opens the same form with the link kept, and one sentence per failure reason says why.
   - **A link pasted into the add form's Link field** is unfurled the same way, so an owner who typed the idea first still gets the details (D117). Only a paste reads, never typing, and only in the add form, never a saved item's form. The answer fills only the title, photo and price fields still empty when it arrives; what the owner typed is kept, and a failure clears nothing. The form stays usable while it reads (an Amazon link shows the wait and Skip under the field), a newer paste or typing over the link drops the older read, and **Add to list** saves the item as it stands. The sentence above the form says what was filled, and tag suggestions are asked again with the page's description.
-- **Rows:** a drag handle, the photo (or an idea tile), the title and price, and up and down buttons. Tapping a row opens its form in place, one row at a time. Quantity is a form field, saved with the rest. Delete asks for confirmation in a dialog.
+- **Rows:** a drag handle, the photo (or an idea tile), the title and price, and up and down buttons. Tapping a row opens its form in place, one row at a time. Quantity is a form field, typed or stepped, with a **No limit** checkbox that switches it off (D119); both are saved with the rest, and a No limit row shows a "No limit" badge. Delete asks for confirmation in a dialog.
 - **Sharing from `/list`:** Copy share link, and Share where the Web Share API exists. Both appear once the list has an item.
 - **Server state:** the server render seeds the TanStack Query cache. Every list change runs in one mutation queue, in order, and none is retried. Reorder, delete, and tag ticks, unticks and deletes update the cache at once; adding and saving, and creating and renaming a tag, wait for the API. Any failed change refetches the list, which is the rollback, since restoring a snapshot would also undo the changes queued after it.
 - **Photos** render as `<img alt="">` with `referrerPolicy="no-referrer"`, and fall back to a placeholder if they don't load.
@@ -998,3 +1003,4 @@ As of 2026-10-07 on the development machine:
 | D116 | The form says what it converted, in one sentence, and the item doesn't remember it (Ted, 2026-11-05) | "$899.55 (TRY 45,000.00)" in the price field, which the share page's price filter couldn't read |
 | D117 | A link pasted into the add form's Link field is read at once and fills only the fields still empty; a saved item's form never reads a link, so a new link's details mean deleting and adding again (Ted, 2026-11-08). Paste only, never typing; Add during a read saves the form as it stands; a read that fills nothing puts the form's own sentence back (Claude, 2026-11-08) | A "Fill in from link" button; reading in the edit form; replacing what the owner typed |
 | D118 | A pasted link (the add box, or either form's Link field) has known tracking, campaign and affiliate parameters removed on the web before it is saved, by `cleanLink()` in `packages/contracts`; unknown parameters, the path apart from Amazon's `/ref=…`, and the fragment are kept, so a variant is never lost. Typed Link-field text, the API and saved items are never changed ([design](2026-11-22-clean-pasted-links-design.md), Ted, 2026-11-22) | ClearURLs' rule file (LGPL, and removes parameters that may pick a variant, such as Amazon `th`); cleaning in the API or the unfurl answer; an allowlist per shop |
+| D119 | An item can be marked **No limit**, a separate flag `items.no_limit`: it never reads as taken, gifters see who is already getting it and can claim it anyway, and the quantity, which can now be typed, is kept but unused while the flag is on ([design](2026-12-04-item-no-limit-design.md), Ted, 2026-12-04) | A nullable `items.quantity` (changes an existing response field, so an old page fails to parse the whole list); a magic number such as 0 or 99 (a missed check is wrong with no error); hiding other gifters' claims on such items (gifters couldn't coordinate) |

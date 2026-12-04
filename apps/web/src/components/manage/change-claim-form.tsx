@@ -116,7 +116,7 @@ export function ChangeClaimForm({
           value={quantity}
           onChange={setQuantity}
           max={max}
-          hint={manageHint(details.remaining, details.claim.quantity)}
+          hint={manageHint(details.remaining, details.claim.quantity, details.item.noLimit)}
         />
         <Button type="submit" disabled={isSubmitting || !changed} className="w-full">
           Save changes

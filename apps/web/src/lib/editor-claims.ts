@@ -29,14 +29,15 @@ export function ownerClaimLine({
 
 /**
  * What the owner's own share page says under a card: how many they want when it's more than one
- * (as it did before D75), and, once they've opted in, how many are claimed.
+ * (as it did before D75) or that more than one is welcome (D119), and, once they've opted in, how
+ * many are claimed.
  */
 export function ownerShareLines(item: Pick<Item, 'quantity' | 'noLimit' | 'claimed'>): {
   want: string | null;
   claim: EditorClaimLine | null;
 } {
   return {
-    want: countLine({ wants: 'You want', quantity: item.quantity, noLimit: item.noLimit }),
+    want: countLine({ owner: null, quantity: item.quantity, noLimit: item.noLimit }),
     claim: ownerClaimLine(item),
   };
 }

@@ -22,8 +22,8 @@ export function ownerSeesLine(owner: string, ownerSeesClaims: boolean): string {
 
 /** An item's claims as one viewer sees them. */
 export interface ItemClaims extends Wanted {
-  /** "Ada wants": the gifter's view. */
-  wants: string;
+  /** The owner's name, as a gifter reads it ("Ada wants"). Null on the owner's own page ("You want"). */
+  owner: string | null;
   /** Absent when the viewer may not see claims (spec §5.1). */
   claims?: readonly Claim[];
   /** The claims this browser made (D45). */
@@ -40,13 +40,21 @@ export function isTaken(item: ItemClaims): boolean {
   return item.claims !== undefined && remainingOf(item, total(item.claims)) === 0;
 }
 
+/** "Ada wants 3.", or on a No limit item "Ada is happy to get more than one." (D119). */
+function wantLine({ owner, quantity, noLimit }: ItemClaims): string | null {
+  if (noLimit) return `${owner === null ? 'You’re' : `${owner} is`} happy to get more than one.`;
+  if (quantity <= 1) return null;
+  return `${owner === null ? 'You want' : `${owner} wants`} ${quantity}.`;
+}
+
 /**
  * The line on an item that's still wanted: how many, who is getting some, and how many are left.
- * Null when there's nothing worth saying (one wanted and nobody has claimed it) or nothing is left.
+ * A No limit item has nothing left to count down (D119). Null when there's nothing worth saying
+ * (one wanted and nobody has claimed it) or nothing is left.
  */
 export function countLine(item: ItemClaims): string | null {
-  const { wants, quantity, claims = [], ownIds } = item;
-  const want = quantity > 1 ? `${wants} ${quantity}.` : null;
+  const { noLimit, claims = [], ownIds } = item;
+  const want = wantLine(item);
   if (claims.length === 0) return want;
   const remaining = remainingOf(item, total(claims));
   if (remaining === 0) return null;
@@ -55,7 +63,8 @@ export function countLine(item: ItemClaims): string | null {
     .map((claim) => `${claim.claimerName} is getting ${claim.quantity}`);
   const mine = mineOf(item);
   if (mine > 0) parts.push(`you’re getting ${mine}`);
-  const who = `${capitalize(joinNames(parts))}, so ${remaining} ${isAre(remaining)} left.`;
+  const getting = capitalize(joinNames(parts));
+  const who = noLimit ? `${getting}.` : `${getting}, so ${remaining} ${isAre(remaining)} left.`;
   return want ? `${want} ${who}` : who;
 }
 
@@ -65,9 +74,12 @@ export function takenLine({ claims = [] }: ItemClaims): string {
   return `Taken care of: ${joinNames(names)} ${isAre(names.length)} getting this`;
 }
 
-/** Under the claim sheet's stepper: the most you can claim. Nothing to say when it's one. */
-export function stepperHint(max: number): string | undefined {
-  return max > 1 ? `Up to ${max}` : undefined;
+/**
+ * Under the claim sheet's stepper: the most you can claim. Nothing to say when it's one, or on a
+ * No limit item, whose 99 is only the most one claim may hold (D119).
+ */
+export function stepperHint(max: number, noLimit: boolean | undefined): string | undefined {
+  return !noLimit && max > 1 ? `Up to ${max}` : undefined;
 }
 
 /** The claim sheet's button. After a 409 leaves one, it says so (the Plan 4b mockups). */
@@ -75,9 +87,12 @@ export function claimButtonLabel(max: number, afterConflict: boolean): string {
   return afterConflict && max === 1 ? 'Claim the last one' : 'Claim it';
 }
 
-/** Under "You're getting …" once a claim is made. */
-export function claimedLine(quantity: number, wanted: number, owner: string, name: string): string {
-  return wanted > 1 ? `${quantity} of the ${wanted} ${owner} wants, as ${name}.` : `As ${name}.`;
+/** Under "You're getting …" once a claim is made. A No limit item has no total to name (D119). */
+export function claimedLine(quantity: number, item: Wanted, owner: string, name: string): string {
+  if (item.noLimit) return quantity > 1 ? `${quantity} of them, as ${name}.` : `As ${name}.`;
+  return item.quantity > 1
+    ? `${quantity} of the ${item.quantity} ${owner} wants, as ${name}.`
+    : `As ${name}.`;
 }
 
 /** The card's strip for this browser's own claim. */
@@ -86,16 +101,43 @@ export function ownStripText(mine: number): string {
 }
 
 /** On the manage page's card: how much of the item is yours. */
-export function yourClaimLine(quantity: number, wanted: number, owner: string): string {
-  return wanted > 1
-    ? `You’re getting ${quantity} of the ${wanted} ${owner} wants`
+export function yourClaimLine(quantity: number, item: Wanted, owner: string): string {
+  if (item.noLimit) return quantity > 1 ? ownStripText(quantity) : 'You’re getting this';
+  return item.quantity > 1
+    ? `You’re getting ${quantity} of the ${item.quantity} ${owner} wants`
     : 'You’re getting this';
 }
 
-/** Under the manage page's stepper: what's left plus what the claim holds (spec §2). */
-export function manageHint(remaining: number, current: number): string {
+/**
+ * Under the manage page's stepper: what's left plus what the claim holds (spec §2). A No limit
+ * item has nothing to say (D119).
+ */
+export function manageHint(
+  remaining: number,
+  current: number,
+  noLimit: boolean | undefined,
+): string | undefined {
+  if (noLimit) return undefined;
   const most = `Up to ${remaining + current}`;
   return remaining > 0 ? `${most}, with ${remaining} still unclaimed` : most;
+}
+
+/** What the cancel confirmation says. A No limit item never left the list (D119). */
+export function cancelClaimLine(title: string, noLimit: boolean | undefined): string {
+  return noLimit
+    ? `${title} stays on the list for others.`
+    : `${title} goes back on the list for someone else.`;
+}
+
+/** Once the claim is cancelled. */
+export function claimCancelledLine(
+  title: string,
+  owner: string,
+  noLimit: boolean | undefined,
+): string {
+  return noLimit
+    ? `${title} is still on ${owner}’s list for others to get.`
+    : `${title} is back on ${owner}’s list for someone else to get.`;
 }
 
 /** A tag chip's accessible name: "Garden, 1 item", "Kitchen gadgets, 4 items". */

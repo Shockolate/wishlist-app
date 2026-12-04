@@ -105,7 +105,11 @@ describe('goneLine', () => {
 
 describe('letGoText (Plan 10b copy table)', () => {
   it('says the item goes back to the owner’s list', () => {
-    expect(letGoText('Mom')).toBe('Someone else can get this for Mom instead.');
+    expect(letGoText('Mom', false)).toBe('Someone else can get this for Mom instead.');
+  });
+
+  it('puts nothing back on a No limit item, which never left the list (D119)', () => {
+    expect(letGoText('Mom', true)).toBe('Others can still get this for Mom.');
   });
 });
 
