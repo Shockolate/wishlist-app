@@ -64,6 +64,13 @@
       "when": 1793895360841,
       "tag": "0008_convert_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796414601234,
+      "tag": "0009_item_no_limit",
+      "breakpoints": true
     }
   ]
 }

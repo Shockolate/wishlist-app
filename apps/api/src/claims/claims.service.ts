@@ -99,7 +99,7 @@ export class ClaimsService {
         // Spec §6.3: the item's row lock serializes every claim write on it. Only the item is
         // locked, never the list, so the users → wishlists → items order holds.
         const [item] = await tx
-          .select({ quantity: items.quantity, title: items.title })
+          .select({ quantity: items.quantity, noLimit: items.noLimit, title: items.title })
           .from(items)
           .where(and(eq(items.id, itemId), eq(items.wishlistId, list.id)))
           .for('update');
@@ -136,8 +136,8 @@ export class ClaimsService {
           };
         }
         const claimed = await claimedTotal(tx, itemId);
-        if (!fitsNewClaim(input.quantity, item.quantity, claimed)) {
-          throw claimExceedsRemaining(remainingOf(item.quantity, claimed));
+        if (!fitsNewClaim(input.quantity, item, claimed)) {
+          throw claimExceedsRemaining(remainingOf(item, claimed));
         }
         const [row] = await tx
           .insert(claims)
@@ -200,7 +200,7 @@ export class ClaimsService {
         item: row.item,
         wishlistTitle: row.wishlistTitle,
         ownerDisplayName: row.ownerDisplayName,
-        remaining: remainingOf(row.item.quantity, claimed),
+        remaining: remainingOf(row.item, claimed),
         // The list's current link, so it's right after a rotation (spec §5).
         shareUrl: shareUrl(this.env.APP_ORIGIN, row.shareToken),
         ownerSeesClaims: row.ownerSeesClaims,

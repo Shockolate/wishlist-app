@@ -98,6 +98,19 @@ describe('claim fields in the cache (Plan 4b rule 13, D75)', () => {
     });
   });
 
+  it('keeps a No limit item claimable, whatever is claimed (D119)', () => {
+    const card = item(1, { noLimit: true });
+    const before = optedIn({ ...card, claimed: 5, remaining: 99 });
+    expect(replaceItem(before, { ...card, title: 'Gift card' }).items[0]).toMatchObject({
+      claimed: 5,
+      remaining: 99,
+    });
+    expect(appendItem(optedIn(), item(2, { noLimit: true })).items[0]).toMatchObject({
+      claimed: 0,
+      remaining: 99,
+    });
+  });
+
   it('adds nothing for an owner who hasn’t opted in (spec §5.1)', () => {
     const appended = appendItem(list(), item(2)).items[0];
     expect(appended).not.toHaveProperty('claimed');

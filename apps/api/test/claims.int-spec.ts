@@ -4,6 +4,7 @@ import {
   CreateClaimResponseSchema,
   ErrorCode,
   ProblemSchema,
+  SharedWishlistResponseSchema,
 } from '@wishlist/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { claimsListKey } from '../src/claims/rate-limits.js';
@@ -14,7 +15,7 @@ import { ADA, logIn, signUp, signUpVerified, type Account } from './support/acco
 import { createAuthTestApp, type AuthTestApp } from './support/auth-app.js';
 import { client, type ApiResponse } from './support/client.js';
 import { openTestDatabase } from './support/database.js';
-import { seedItem, shareTokenOf, wishlistIdOf } from './support/lists.js';
+import { seedItem, setNoLimit, shareTokenOf, wishlistIdOf } from './support/lists.js';
 import { untilBlockedBy } from './support/locks.js';
 import { fillBucket } from './support/rate-limits.js';
 
@@ -60,6 +61,42 @@ async function adasKettle(quantity = 1) {
   const kettle = await seedItem(db, ADA.email, 'Kettle', quantity);
   return { token: await shareTokenOf(db, ADA.email), kettle };
 }
+
+describe('No limit items (D119)', () => {
+  const sharedItem = async (token: string) =>
+    SharedWishlistResponseSchema.parse((await client(t.app).get(`/shared/${token}`)).body).items[0];
+
+  it('takes claims past 99 in total, lets one grow, and gives gifters who has it', async () => {
+    const { token, kettle } = await adasKettle();
+    await setNoLimit(db, kettle);
+    const sue = await claim(token, kettle, { claimerName: 'Sue', quantity: 60 });
+    const sam = await claim(token, kettle, { claimerName: 'Sam', quantity: 60 });
+    expect([sue.status, sam.status]).toEqual([201, 201]);
+    expect(await claimedSum()).toBe(120);
+    expect(await sharedItem(token)).toMatchObject({
+      noLimit: true,
+      remaining: 99,
+      claims: [{ claimerName: 'Sue' }, { claimerName: 'Sam' }],
+    });
+    const { manageToken } = CreateClaimResponseSchema.parse(sue.body);
+    const raised = await client(t.app).patch(`/claims/${manageToken}`, { quantity: 99 });
+    expect(raised.status).toBe(200);
+    expect(await claimedSum()).toBe(159);
+  });
+
+  it('keeps every claim when the item becomes limited again, and reads as taken (D19)', async () => {
+    const { token, kettle } = await adasKettle();
+    await setNoLimit(db, kettle);
+    await claim(token, kettle, { claimerName: 'Sue' });
+    await claim(token, kettle, { claimerName: 'Sam' });
+    await setNoLimit(db, kettle, false);
+    expect(await sharedItem(token)).toMatchObject({ noLimit: false, remaining: 0 });
+    const more = await claim(token, kettle, { claimerName: 'Kim' });
+    expect(more.status).toBe(409);
+    expect(ClaimConflictProblemSchema.parse(more.body).remaining).toBe(0);
+    expect(await count('claims')).toBe(2);
+  });
+});
 
 describe('POST /shared/:shareToken/items/:itemId/claims (spec §5)', () => {
   it('claims for a guest, and returns the manage link', async () => {

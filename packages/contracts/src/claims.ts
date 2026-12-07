@@ -3,7 +3,13 @@ import { DisplayNameSchema } from './auth.js';
 import { CAPABILITY_TOKEN_PATTERN } from './patterns.js';
 import { ProblemSchema } from './problem.js';
 import { TagSchema } from './tags.js';
-import { ClaimSchema, ITEM_CLAIM_FIELDS, ItemSchema, QuantitySchema } from './wishlist.js';
+import {
+  ClaimSchema,
+  ITEM_CLAIM_FIELDS,
+  ItemSchema,
+  MAX_QUANTITY,
+  QuantitySchema,
+} from './wishlist.js';
 
 /** A gifter's name, which the other gifters see: the display-name rule (spec §2, D35, D41). */
 export const ClaimerNameSchema = DisplayNameSchema;
@@ -80,9 +86,24 @@ export const ClaimConflictProblemSchema = ProblemSchema.extend({
 });
 
 /**
- * How many of an item are still wanted (spec §2): what the owner wants less what's claimed. Never
- * stored, and never below 0, because an owner may lower a quantity below what's claimed (D19).
+ * What an item wants. `noLimit` is a required key, even when its value is unknown, so that no
+ * caller can work out what's left from the quantity alone (D119).
  */
-export function remainingOf(quantity: number, claimed: number): number {
-  return Math.max(0, quantity - claimed);
+export interface Wanted {
+  quantity: number;
+  noLimit: boolean | undefined;
+}
+
+/**
+ * How many of an item are still wanted (spec §2): what the owner wants less what's claimed. Never
+ * stored, and never below 0, because an owner may lower a quantity below what's claimed (D19). A
+ * No limit item always has the most one claim may hold, however many are claimed (D119).
+ */
+export function remainingOf(item: Wanted, claimed: number): number {
+  return item.noLimit ? MAX_QUANTITY : Math.max(0, item.quantity - claimed);
+}
+
+/** The most a changed claim may hold: what's left plus what it holds, never past 99 (D119). */
+export function mostFor(remaining: number, current: number): number {
+  return Math.min(MAX_QUANTITY, remaining + current);
 }

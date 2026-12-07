@@ -9,7 +9,11 @@ const MUTED = 'mt-2.5 text-sm leading-snug text-muted-foreground [overflow-wrap:
  * they've opted in (D75) how many are claimed, never by whom. Styled as `CardStatus` is for
  * gifters: a sage strip when it's all claimed, a muted line otherwise.
  */
-export function OwnerClaimStatus({ item }: { item: Pick<SharedItem, 'quantity' | 'claimed'> }) {
+export function OwnerClaimStatus({
+  item,
+}: {
+  item: Pick<SharedItem, 'quantity' | 'noLimit' | 'claimed'>;
+}) {
   const { want, claim } = ownerShareLines(item);
   return (
     <>

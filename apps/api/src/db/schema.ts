@@ -124,6 +124,8 @@ export const items = pgTable(
     priceText: text('price_text'),
     note: text('note'),
     quantity: integer('quantity').notNull(),
+    // No limit (D119): the item never fills up, and `quantity` is kept but means nothing.
+    noLimit: boolean('no_limit').notNull().default(false),
     position: integer('position').notNull(),
     ...timestamps(),
   },

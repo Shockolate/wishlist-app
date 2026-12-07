@@ -51,6 +51,7 @@ export class ItemsService {
           priceText: input.priceText ?? null,
           note: input.note ?? null,
           quantity: input.quantity,
+          noLimit: input.noLimit,
           position: (list?.last ?? -1) + 1,
           createdAt: now,
           updatedAt: now,
@@ -141,12 +142,15 @@ async function withTags(tx: Transaction, item: Item): Promise<ItemWriteResponse>
 
 /** The columns a PATCH may write. An id, a position or a list is never one of them. */
 type ItemChanges = Partial<
-  Pick<typeof items.$inferInsert, 'title' | 'url' | 'imageUrl' | 'priceText' | 'note' | 'quantity'>
+  Pick<
+    typeof items.$inferInsert,
+    'title' | 'url' | 'imageUrl' | 'priceText' | 'note' | 'quantity' | 'noLimit'
+  >
 >;
 
 /**
  * What a PATCH sent, picked field by field: undefined means "leave it", and null means "clear it"
- * (Plan 3a rule 1). Naming the six fields keeps `wishlistId`, `position` and `id` out of the
+ * (Plan 3a rule 1). Naming the seven fields keeps `wishlistId`, `position` and `id` out of the
  * UPDATE even if the request schema is ever loosened.
  */
 function sentFields(input: UpdateItemRequest): ItemChanges {
@@ -157,5 +161,6 @@ function sentFields(input: UpdateItemRequest): ItemChanges {
     ...(input.priceText !== undefined && { priceText: input.priceText }),
     ...(input.note !== undefined && { note: input.note }),
     ...(input.quantity !== undefined && { quantity: input.quantity }),
+    ...(input.noLimit !== undefined && { noLimit: input.noLimit }),
   };
 }

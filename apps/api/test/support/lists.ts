@@ -45,6 +45,11 @@ export async function seedItem(
   return first(rows, 'item').id;
 }
 
+/** Marks an item No limit (D119), or limited again, directly. */
+export async function setNoLimit(db: TestDatabase, itemId: string, on = true): Promise<void> {
+  await db.pool.query('update items set no_limit = $2 where id = $1', [itemId, on]);
+}
+
 /** A claim as a gifter would have made it. `clock_timestamp()` keeps them in the order made. */
 export async function seedClaim(
   db: TestDatabase,

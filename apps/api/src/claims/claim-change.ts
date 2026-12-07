@@ -21,7 +21,7 @@ export async function applyClaimChange(
 ): Promise<Claim> {
   const { claimId, itemId, input, now } = change;
   const [item] = await tx
-    .select({ quantity: items.quantity })
+    .select({ quantity: items.quantity, noLimit: items.noLimit })
     .from(items)
     .where(eq(items.id, itemId))
     .for('update');
@@ -34,8 +34,8 @@ export async function applyClaimChange(
   if (!item || !current) throw claimNotFound();
   if (input.quantity !== undefined) {
     const claimed = await claimedTotal(tx, itemId);
-    if (!fitsChangedClaim(input.quantity, current.quantity, item.quantity, claimed)) {
-      throw claimExceedsRemaining(remainingOf(item.quantity, claimed));
+    if (!fitsChangedClaim(input.quantity, current.quantity, item, claimed)) {
+      throw claimExceedsRemaining(remainingOf(item, claimed));
     }
   }
   const [row] = await tx

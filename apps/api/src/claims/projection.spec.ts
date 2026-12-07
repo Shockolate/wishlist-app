@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { projectWishlist, seesClaims, type ClaimRow, type Viewer } from './projection.js';
 
-const KETTLE = { id: 'kettle', title: 'Kettle', quantity: 3 };
-const SOCKS = { id: 'socks', title: 'Socks', quantity: 1 };
+const KETTLE = { id: 'kettle', title: 'Kettle', quantity: 3, noLimit: false };
+const SOCKS = { id: 'socks', title: 'Socks', quantity: 1, noLimit: false };
 // The owner wants 1 lamp now, but 2 were claimed before the change (D19).
-const LAMP = { id: 'lamp', title: 'Lamp', quantity: 1 };
+const LAMP = { id: 'lamp', title: 'Lamp', quantity: 1, noLimit: false };
 const ITEMS = [KETTLE, SOCKS, LAMP];
 const CLAIMS: ClaimRow[] = [
   { id: 'c1', itemId: 'kettle', claimerName: 'Sue', quantity: 1 },
@@ -54,9 +54,23 @@ describe('projectWishlist (spec §5.1)', () => {
     const items = projectWishlist(ITEMS, CLAIMS, OWNER_OPTED_OUT);
     expect(items).toEqual(ITEMS);
     for (const item of items) {
-      expect(Object.keys(item).sort()).toEqual(['id', 'quantity', 'title']);
+      expect(Object.keys(item).sort()).toEqual(['id', 'noLimit', 'quantity', 'title']);
       expect('claimed' in item).toBe(false);
     }
+  });
+
+  it('keeps a No limit item claimable for whoever sees claims (D119)', () => {
+    const card = { id: 'card', title: 'Gift card', quantity: 1, noLimit: true };
+    const sue = { id: 'c5', claimerName: 'Sue', quantity: 60 };
+    const sam = { id: 'c6', claimerName: 'Sam', quantity: 60 };
+    const claimed = [sue, sam].map((claim) => ({ ...claim, itemId: 'card' }));
+    expect(projectWishlist([card], claimed, GUEST)).toEqual([
+      { ...card, remaining: 99, claims: [sue, sam] },
+    ]);
+    expect(projectWishlist([card], claimed, OWNER_OPTED_IN)).toEqual([
+      { ...card, remaining: 99, claimed: 120 },
+    ]);
+    expect(projectWishlist([card], claimed, OWNER_OPTED_OUT)).toEqual([card]);
   });
 
   it('gives each claim only its ID, name and quantity: never its item or its token', () => {

@@ -5,6 +5,7 @@ import {
   ClaimerNameSchema,
   ErrorCode,
   GiftSchema,
+  mostFor,
   type Gift,
   type UpdateGiftRequest,
 } from '@wishlist/contracts';
@@ -65,7 +66,7 @@ export function ChangeGiftForm({ gift, onClose }: { gift: Gift; onClose: () => v
   });
   // Opening the card puts you in its first field.
   useEffect(() => setFocus('claimerName'), [setFocus]);
-  const max = Math.max(1, gift.remaining + gift.claim.quantity);
+  const max = Math.max(1, mostFor(gift.remaining, gift.claim.quantity));
 
   /** The claim went meanwhile (Plan 10b ruling 9): the refresh turns the card into a note. */
   function claimWentAway() {

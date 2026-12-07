@@ -81,6 +81,7 @@ describe('POST /wishlist/items (spec §2, §5)', () => {
       priceText: null,
       note: null,
       quantity: 1,
+      noLimit: false,
       position: 0,
       tagIds: [],
     });
@@ -171,6 +172,23 @@ describe('POST /wishlist/items (spec §2, §5)', () => {
 });
 
 describe('PATCH /wishlist/items/:id (spec §5)', () => {
+  it('sets, keeps and clears No limit, and shows an owner no claim data for it (D119)', async () => {
+    const cookie = await owner();
+    const card = await created(cookie, 'Gift card', { noLimit: true });
+    expect(card.noLimit).toBe(true);
+    const patch = async (body: object) =>
+      ItemSchema.parse(
+        (await client(t.app, cookie).patch(`/wishlist/items/${card.id}`, body)).body,
+      );
+
+    expect((await patch({ title: 'Coffee card' })).noLimit).toBe(true);
+    const [listed] = (await listOf(cookie)).items;
+    expect(listed).toMatchObject({ noLimit: true });
+    expect(listed).not.toHaveProperty('remaining');
+    expect(listed).not.toHaveProperty('claimed');
+    expect((await patch({ noLimit: false })).noLimit).toBe(false);
+  });
+
   it('changes only the fields sent; "" and null clear one (Plan 3a rule 1, Review Focus 2)', async () => {
     const cookie = await owner();
     const item = await created(cookie, 'Kettle', { priceText: '$40.00', note: 'Blue' });

@@ -32,6 +32,13 @@ describe('items (spec §4)', () => {
     await expect(insertItem(quantity)).rejects.toThrow(/items_quantity_check/);
   });
 
+  it('makes an item limited unless it is marked No limit (D119)', async () => {
+    await insertList();
+    await insertItem(1);
+    const { rows } = await db.pool.query('select no_limit from items');
+    expect(rows).toEqual([{ no_limit: false }]);
+  });
+
   it('cascades a user deletion through the wishlist to its items', async () => {
     await insertList();
     await insertItem(1);

@@ -21,6 +21,7 @@ export function GifterFooter({ item, ownerName }: { item: SharedItem; ownerName:
   const status: ItemClaims = {
     wants: `${ownerName} wants`,
     quantity: item.quantity,
+    noLimit: item.noLimit,
     ...(item.claims ? { claims: item.claims } : {}),
     ownIds: new Set(mine.flatMap((record) => (record.claimId ? [record.claimId] : []))),
   };

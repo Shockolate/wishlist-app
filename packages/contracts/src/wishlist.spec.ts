@@ -64,6 +64,7 @@ describe('CreateItemRequestSchema', () => {
     expect(CreateItemRequestSchema.parse({ title: '  Kettle  ' })).toEqual({
       title: 'Kettle',
       quantity: 1,
+      noLimit: false,
     });
   });
 
@@ -81,7 +82,13 @@ describe('CreateItemRequestSchema', () => {
       priceText: null,
       note: null,
       quantity: 1,
+      noLimit: false,
     });
+  });
+
+  it('defaults a new item to limited, and leaves an unmentioned flag out of a PATCH (D119)', () => {
+    expect(CreateItemRequestSchema.parse({ title: 'Kettle' }).noLimit).toBe(false);
+    expect(UpdateItemRequestSchema.parse({ title: 'Kettle' })).not.toHaveProperty('noLimit');
   });
 
   it('caps the price at 50 characters and the note at 1000', () => {

@@ -106,6 +106,27 @@ describe('stats views (D102)', () => {
     });
   });
 
+  it('leaves No limit items out of the claimed and wanted units (D119)', async () => {
+    await seed();
+    const overview = async () => (await db.pool.query('select * from stats.overview')).rows[0];
+    await db.pool.query('update items set no_limit = true where id = $1', [KETTLE]);
+    expect(await overview()).toMatchObject({
+      items: 4,
+      claims: 3,
+      claimed_units: 1,
+      wanted_units: 3,
+      claimed_share: '0.33',
+      lists_with_claims: 2,
+    });
+    await db.pool.query('update items set no_limit = true where id = $1', [SCARF]);
+    expect(await overview()).toMatchObject({
+      claimed_units: 0,
+      wanted_units: 2,
+      claimed_share: '0.00',
+      lists_with_claims: 2,
+    });
+  });
+
   it('overview counts the seeded data', async () => {
     await seed();
     const { rows } = await db.pool.query('select * from stats.overview');

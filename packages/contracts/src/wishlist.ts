@@ -23,7 +23,9 @@ export const ItemTitleSchema = z
   .trim()
   .check(minUnits(1), maxUnits(200))
   .refine(visibleOnly, VISIBLE_ONLY_MESSAGE);
-export const QuantitySchema = z.number().int().min(1).max(99);
+/** The most an item may want, and the most one claim may hold (spec §2). */
+export const MAX_QUANTITY = 99;
+export const QuantitySchema = z.number().int().min(1).max(MAX_QUANTITY);
 
 // Optional text fields (Plan 3a rule 1): trimmed, and null or blank is stored as null. Wrapped in
 // `.optional()` on a PATCH, an omitted field is left alone.
@@ -85,6 +87,8 @@ export const CreateItemRequestSchema = z.object({
   priceText: PriceTextSchema.optional(),
   note: NoteSchema.optional(),
   quantity: QuantitySchema.default(1),
+  /** No limit (D119): the item never fills up, and `quantity` is kept but means nothing. */
+  noLimit: z.boolean().default(false),
   tags: ItemTagsSchema.optional(),
 });
 export type CreateItemRequest = z.infer<typeof CreateItemRequestSchema>;
@@ -96,6 +100,7 @@ export const UpdateItemRequestSchema = z.object({
   priceText: PriceTextSchema.optional(),
   note: NoteSchema.optional(),
   quantity: QuantitySchema.optional(),
+  noLimit: z.boolean().optional(),
   /** The item's whole tag set; `[]` clears it, and leaving it out keeps it (Plan 7a ruling 4). */
   tags: ItemTagsSchema.optional(),
 });
@@ -163,6 +168,8 @@ export const ItemSchema = z.object({
   priceText: z.string().nullable(),
   note: z.string().nullable(),
   quantity: z.number().int(),
+  /** No limit (D119). Optional for expand/contract (spec §10); absent means limited. */
+  noLimit: z.boolean().optional(),
   position: z.number().int(),
   tagIds: z.array(z.uuid()).optional(),
   ...ITEM_CLAIM_FIELDS,

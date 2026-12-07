@@ -28,6 +28,7 @@ const PRIYA = claim('03', 'Priya');
 const gifter = (extra: Partial<ItemClaims>): ItemClaims => ({
   wants: 'Ada wants',
   quantity: 1,
+  noLimit: undefined,
   ...extra,
 });
 
@@ -51,7 +52,7 @@ describe('share page copy', () => {
   it('says nothing about one unclaimed item, and how many are wanted when it’s more', () => {
     expect(countLine(gifter({ claims: [] }))).toBeNull();
     expect(countLine(gifter({ quantity: 3, claims: [] }))).toBe('Ada wants 3.');
-    expect(countLine({ wants: 'You want', quantity: 3 })).toBe('You want 3.');
+    expect(countLine({ wants: 'You want', quantity: 3, noLimit: false })).toBe('You want 3.');
   });
 
   it('says who is getting some, and how many are left', () => {
@@ -93,12 +94,16 @@ describe('share page copy', () => {
   });
 
   it('never calls an item taken when the viewer may not see claims (spec §5.1)', () => {
-    expect(isTaken({ wants: 'You want', quantity: 1 })).toBe(false);
-    expect(mineOf({ wants: 'You want', quantity: 1 })).toBe(0);
+    expect(isTaken({ wants: 'You want', quantity: 1, noLimit: false })).toBe(false);
+    expect(mineOf({ wants: 'You want', quantity: 1, noLimit: false })).toBe(0);
   });
 });
 
 describe('claim sheet copy', () => {
+  it('never calls a No limit item taken (D119)', () => {
+    expect(isTaken(gifter({ noLimit: true, claims: [SUE, SAM] }))).toBe(false);
+  });
+
   it('hints at the most you can claim, but not when it’s one', () => {
     expect(stepperHint(2)).toBe('Up to 2');
     expect(stepperHint(1)).toBeUndefined();

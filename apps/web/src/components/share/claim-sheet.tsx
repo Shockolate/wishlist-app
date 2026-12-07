@@ -217,6 +217,7 @@ export function ClaimSheet({
       : (countLine({
           wants: `${ownerName} wants`,
           quantity: item.quantity,
+          noLimit: item.noLimit,
           ...(item.claims ? { claims: item.claims } : {}),
         }) ?? 'Claiming marks it as taken for everyone else.');
 
