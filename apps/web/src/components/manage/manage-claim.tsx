@@ -7,7 +7,7 @@ import { CARD, ItemCardBody } from '@/components/share/share-card';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { saveRecord, updateRecords } from '@/lib/claim-records';
-import { ownerSeesLine, yourClaimLine } from '@/lib/share-copy';
+import { claimCancelledLine, ownerSeesLine, yourClaimLine } from '@/lib/share-copy';
 import { useFocusOnMount } from '@/lib/use-focus-on-mount';
 import { cn } from '@/lib/utils';
 import { CancelClaim } from './cancel-claim';
@@ -55,7 +55,7 @@ export function ManageClaim({
               <CheckIcon />
               {yourClaimLine(
                 details.claim.quantity,
-                details.item.quantity,
+                { quantity: details.item.quantity, noLimit: details.item.noLimit },
                 details.ownerDisplayName,
               )}
             </p>
@@ -131,7 +131,7 @@ function ClaimCancelled({ details }: { details: ClaimDetailsResponse }) {
         Your claim is cancelled.
       </h1>
       <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-        {details.item.title} is back on {details.ownerDisplayName}’s list for someone else to get.
+        {claimCancelledLine(details.item.title, details.ownerDisplayName, details.item.noLimit)}{' '}
         This page’s link no longer works.
       </p>
       <a

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cancelClaimLine,
   claimButtonLabel,
+  claimCancelledLine,
   claimedLine,
   countLine,
   isTaken,
@@ -22,11 +24,12 @@ const claim = (id: string, claimerName: string, quantity = 1) => ({
   claimerName,
   quantity,
 });
+const limited = (quantity: number) => ({ quantity, noLimit: false });
 const SUE = claim('01', 'Aunt Sue');
 const SAM = claim('02', 'Sam');
 const PRIYA = claim('03', 'Priya');
 const gifter = (extra: Partial<ItemClaims>): ItemClaims => ({
-  wants: 'Ada wants',
+  owner: 'Ada',
   quantity: 1,
   noLimit: undefined,
   ...extra,
@@ -52,7 +55,7 @@ describe('share page copy', () => {
   it('says nothing about one unclaimed item, and how many are wanted when it’s more', () => {
     expect(countLine(gifter({ claims: [] }))).toBeNull();
     expect(countLine(gifter({ quantity: 3, claims: [] }))).toBe('Ada wants 3.');
-    expect(countLine({ wants: 'You want', quantity: 3, noLimit: false })).toBe('You want 3.');
+    expect(countLine({ owner: null, quantity: 3, noLimit: false })).toBe('You want 3.');
   });
 
   it('says who is getting some, and how many are left', () => {
@@ -94,8 +97,8 @@ describe('share page copy', () => {
   });
 
   it('never calls an item taken when the viewer may not see claims (spec §5.1)', () => {
-    expect(isTaken({ wants: 'You want', quantity: 1, noLimit: false })).toBe(false);
-    expect(mineOf({ wants: 'You want', quantity: 1, noLimit: false })).toBe(0);
+    expect(isTaken({ owner: null, quantity: 1, noLimit: false })).toBe(false);
+    expect(mineOf({ owner: null, quantity: 1, noLimit: false })).toBe(0);
   });
 });
 
@@ -105,8 +108,8 @@ describe('claim sheet copy', () => {
   });
 
   it('hints at the most you can claim, but not when it’s one', () => {
-    expect(stepperHint(2)).toBe('Up to 2');
-    expect(stepperHint(1)).toBeUndefined();
+    expect(stepperHint(2, false)).toBe('Up to 2');
+    expect(stepperHint(1, undefined)).toBeUndefined();
   });
 
   it('names the button for the last one after someone got there first', () => {
@@ -117,22 +120,76 @@ describe('claim sheet copy', () => {
   });
 
   it('says what was claimed, and as whom', () => {
-    expect(claimedLine(1, 3, 'Ada', 'Priya')).toBe('1 of the 3 Ada wants, as Priya.');
-    expect(claimedLine(1, 1, 'Ada', 'Priya')).toBe('As Priya.');
+    expect(claimedLine(1, limited(3), 'Ada', 'Priya')).toBe('1 of the 3 Ada wants, as Priya.');
+    expect(claimedLine(1, limited(1), 'Ada', 'Priya')).toBe('As Priya.');
     expect(ownStripText(2)).toBe('You’re getting 2');
   });
 });
 
 describe('manage page copy', () => {
   it('says how much of the item is yours', () => {
-    expect(yourClaimLine(1, 3, 'Ada')).toBe('You’re getting 1 of the 3 Ada wants');
-    expect(yourClaimLine(1, 1, 'Ada')).toBe('You’re getting this');
+    expect(yourClaimLine(1, limited(3), 'Ada')).toBe('You’re getting 1 of the 3 Ada wants');
+    expect(yourClaimLine(1, limited(1), 'Ada')).toBe('You’re getting this');
   });
 
   it('says how high the claim can go, and how many are still unclaimed (spec §2)', () => {
-    expect(manageHint(1, 1)).toBe('Up to 2, with 1 still unclaimed');
-    expect(manageHint(2, 1)).toBe('Up to 3, with 2 still unclaimed');
-    expect(manageHint(0, 2)).toBe('Up to 2');
+    expect(manageHint(1, 1, false)).toBe('Up to 2, with 1 still unclaimed');
+    expect(manageHint(2, 1, false)).toBe('Up to 3, with 2 still unclaimed');
+    expect(manageHint(0, 2, false)).toBe('Up to 2');
+  });
+});
+
+describe('No limit copy (D119)', () => {
+  const card = (extra: Partial<ItemClaims>) => gifter({ noLimit: true, ...extra });
+  const wanted = { quantity: 1, noLimit: true };
+  const mine = claim('09', 'Priya', 2);
+  const ownIds = new Set([mine.id]);
+
+  it('says more than one is welcome, and who is getting some', () => {
+    expect(countLine(card({ claims: [] }))).toBe('Ada is happy to get more than one.');
+    expect(countLine(card({ claims: [SUE] }))).toBe(
+      'Ada is happy to get more than one. Aunt Sue is getting 1.',
+    );
+    expect(countLine(card({ claims: [mine], ownIds }))).toBe(
+      'Ada is happy to get more than one. You’re getting 2.',
+    );
+    expect(countLine(card({ claims: [SUE, mine], ownIds }))).toBe(
+      'Ada is happy to get more than one. Aunt Sue is getting 1 and you’re getting 2.',
+    );
+  });
+
+  it('speaks to the owner on their own list', () => {
+    expect(countLine({ owner: null, quantity: 1, noLimit: true })).toBe(
+      'You’re happy to get more than one.',
+    );
+  });
+
+  it('words a claim without a total', () => {
+    expect(claimedLine(1, wanted, 'Ada', 'Sue')).toBe('As Sue.');
+    expect(claimedLine(2, wanted, 'Ada', 'Sue')).toBe('2 of them, as Sue.');
+    expect(yourClaimLine(1, wanted, 'Ada')).toBe('You’re getting this');
+    expect(yourClaimLine(2, wanted, 'Ada')).toBe('You’re getting 2');
+  });
+
+  it('never says a cancelled claim puts the item back: it never left', () => {
+    expect(cancelClaimLine('Coffee card', true)).toBe('Coffee card stays on the list for others.');
+    expect(claimCancelledLine('Coffee card', 'Ada', true)).toBe(
+      'Coffee card is still on Ada’s list for others to get.',
+    );
+  });
+
+  it('gives no “Up to” hint', () => {
+    expect(stepperHint(99, true)).toBeUndefined();
+    expect(manageHint(99, 2, true)).toBeUndefined();
+  });
+});
+
+describe('cancelling copy', () => {
+  it('says a limited item goes back on the list', () => {
+    expect(cancelClaimLine('Kettle', false)).toBe('Kettle goes back on the list for someone else.');
+    expect(claimCancelledLine('Kettle', 'Ada', undefined)).toBe(
+      'Kettle is back on Ada’s list for someone else to get.',
+    );
   });
 });
 

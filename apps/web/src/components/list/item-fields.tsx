@@ -2,12 +2,13 @@
 
 import type { CreateItemRequestSchema } from '@wishlist/contracts';
 import type { ChangeEvent, ReactNode, Ref } from 'react';
-import { Controller, type UseFormReturn } from 'react-hook-form';
+import { Controller, useWatch, type UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { fieldErrors } from '@/lib/messages';
+import { NoLimitField } from './no-limit-field';
 import { QuantityStepper } from './quantity-stepper';
 import { SuggestedTags } from './suggested-tags';
 import { TagField, type TagBox } from './tag-field';
@@ -20,7 +21,15 @@ export type ItemForm = UseFormReturn<
   z.output<typeof CreateItemRequestSchema>
 >;
 
-const ITEM_FIELDS = ['title', 'url', 'imageUrl', 'priceText', 'note', 'quantity'] as const;
+const ITEM_FIELDS = [
+  'title',
+  'url',
+  'imageUrl',
+  'priceText',
+  'note',
+  'quantity',
+  'noLimit',
+] as const;
 type ItemField = (typeof ITEM_FIELDS)[number];
 const isItemField = (name: string): name is ItemField =>
   (ITEM_FIELDS as readonly string[]).includes(name);
@@ -34,7 +43,7 @@ export function showFieldErrors(form: ItemForm, error: unknown): boolean {
   return errors.length > 0;
 }
 
-/** Title, link, price, how many, photo link, note and tags. No maxLength: the schema explains limits. */
+/** Title, link, price, how many, No limit, photo link, note and tags. No maxLength: the schema explains limits. */
 export function ItemFields({
   form,
   idPrefix,
@@ -63,6 +72,7 @@ export function ItemFields({
     formState: { errors },
   } = form;
   const id = (name: ItemField) => `${idPrefix}-${name}`;
+  const noLimit = useWatch({ control, name: 'noLimit' });
   return (
     <div className="flex flex-col gap-3.5">
       <Field id={id('title')} label="Title" error={errors.title?.message}>
@@ -106,10 +116,12 @@ export function ItemFields({
               id={id('quantity')}
               value={field.value ?? 1}
               onChange={field.onChange}
+              disabled={noLimit === true}
             />
           )}
         />
       </div>
+      <NoLimitField form={form} id={id('noLimit')} />
       <Field id={id('imageUrl')} label="Photo link" error={errors.imageUrl?.message}>
         {(props) => (
           <Input

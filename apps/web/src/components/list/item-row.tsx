@@ -120,6 +120,7 @@ export function ItemRow({
 export function ItemSummary({ item }: { item: Item }) {
   const shop = shopName(item.url);
   const claimLine = ownerClaimLine(item);
+  const wanted = item.noLimit ? 'No limit' : item.quantity > 1 ? `${item.quantity} wanted` : null;
   return (
     <>
       <span className="block text-base leading-snug font-semibold [overflow-wrap:anywhere]">
@@ -129,9 +130,9 @@ export function ItemSummary({ item }: { item: Item }) {
         {item.priceText ? (
           <span className="text-foreground [overflow-wrap:anywhere]">{item.priceText}</span>
         ) : null}
-        {item.quantity > 1 ? (
+        {wanted ? (
           <span className="rounded-full border border-border px-2 text-[13px] text-foreground">
-            {item.quantity} wanted
+            {wanted}
           </span>
         ) : null}
         {shop ? <span className="[overflow-wrap:anywhere]">{shop}</span> : null}

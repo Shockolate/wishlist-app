@@ -39,6 +39,23 @@ describe('ownerClaimLine (D75)', () => {
   });
 });
 
+describe('ownerClaimLine on a No limit item (D119)', () => {
+  const card = { quantity: 1, noLimit: true };
+
+  it.each([
+    [0, { text: 'None claimed yet', kind: 'none' }],
+    [1, { text: '1 claimed', kind: 'some' }],
+    [3, { text: '3 claimed', kind: 'some' }],
+    [120, { text: '120 claimed', kind: 'some' }],
+  ])('says only the count, and never taken: %i claimed', (claimed, line) => {
+    expect(ownerClaimLine({ ...card, claimed })).toEqual(line);
+  });
+
+  it('says nothing to an owner who has not opted in', () => {
+    expect(ownerClaimLine(card)).toBeNull();
+  });
+});
+
 describe('ownerShareLines (the owner’s own share page)', () => {
   it('says what the owner wants when it is more than one, with the setting off', () => {
     expect(ownerShareLines({ quantity: 3 })).toEqual({ want: 'You want 3.', claim: null });
@@ -59,6 +76,13 @@ describe('ownerShareLines (the owner’s own share page)', () => {
     expect(ownerShareLines({ quantity: 2, claimed: 2 })).toEqual({
       want: 'You want 2.',
       claim: { text: 'All 2 claimed', kind: 'taken' },
+    });
+  });
+
+  it('says the owner is happy to get more than one on a No limit item (D119)', () => {
+    expect(ownerShareLines({ quantity: 1, noLimit: true, claimed: 3 })).toEqual({
+      want: 'You’re happy to get more than one.',
+      claim: { text: '3 claimed', kind: 'some' },
     });
   });
 
