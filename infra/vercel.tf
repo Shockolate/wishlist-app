@@ -16,7 +16,6 @@ resource "vercel_project" "api" {
   customer_success_code_visibility                  = false
   directory_listing                                 = false
   framework                                         = "nestjs"
-  function_failover                                 = false
   git_fork_protection                               = true
   git_lfs                                           = false
   name                                              = "wishlist-api"
@@ -55,7 +54,6 @@ resource "vercel_project" "web" {
   customer_success_code_visibility                  = false
   directory_listing                                 = false
   framework                                         = "nextjs"
-  function_failover                                 = false
   git_fork_protection                               = true
   git_lfs                                           = false
   name                                              = "wishlist-web"
