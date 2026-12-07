@@ -99,6 +99,11 @@ All of this is Claude's proposal; change any of it.
 | Owner's list row | A "No limit" badge where "N wanted" goes |
 | Owner's own share page | "You’re happy to get more than one." |
 | Owner claim line, opted in | "None claimed yet", or "3 claimed". Never the taken style |
+| Cancel confirmation (proposed in the build) | "Coffee card stays on the list for others." |
+| Claim cancelled page (proposed in the build) | "Coffee card is still on Ada’s list for others to get." |
+| Your gifts, Let it go (proposed in the build) | "Others can still get this for Ada." |
+
+The three rows marked "proposed in the build" were added after the design was approved, because the existing sentences say the item goes back on the list. Ted hasn't approved them.
 
 Your gifts cards already show only the gifter's own number, so they don't change. Share preview images and tag suggestions don't use quantity.
 
