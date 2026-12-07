@@ -28,7 +28,7 @@ import { useTagSuggestions } from './use-tag-suggestions';
 import { useListMutations } from './use-list-mutations';
 
 /**
- * One item's form, opened in place (D37). Save sends all six other fields, so a cleared field
+ * One item's form, opened in place (D37). Save sends all seven other fields, so a cleared field
  * becomes null (Plan 3b rule 7). It sends `tags` only when the tag field changed (Plan 7b ruling
  * 5): a tick or untick made elsewhere while the form was open then survives the save. Delete asks
  * first.
