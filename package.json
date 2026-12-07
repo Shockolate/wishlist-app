@@ -19,7 +19,7 @@
     "vercel": "tools/vercel-cli/node_modules/.bin/vercel"
   },
   "devDependencies": {
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "turbo": "2.11.13",
     "typescript": "6.0.3",
     "yaml": "2.9.1"
