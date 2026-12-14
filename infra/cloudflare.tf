@@ -219,8 +219,6 @@ resource "cloudflare_turnstile_widget" "hanker" {
   mode            = "managed"
   name            = "Hanker"
   offlabel        = false
-  page            = 1
-  per_page        = 25
   region          = "world"
 }
 
