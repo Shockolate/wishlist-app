@@ -221,8 +221,8 @@ importers:
         specifier: 11.27.0
         version: 11.27.0
       '@vercel/functions':
-        specifier: 3.12.1
-        version: 3.12.1
+        specifier: 4.0.0
+        version: 4.0.0
       '@wishlist/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -342,8 +342,8 @@ importers:
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@vercel/functions':
-        specifier: 3.12.1
-        version: 3.12.1
+        specifier: 4.0.0
+        version: 4.0.0
       '@wishlist/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -3548,13 +3548,16 @@ packages:
   '@vercel/cli-config@0.4.0':
     resolution: {integrity: sha512-7+DnWjfcHA/u2FjiPMknhlqZFmJZZq1qS5ziIxNH+3zNBo2U4NQjkJABKDGMZlLBlBLK94RXuA2dceC4SCFumA==}
 
+  '@vercel/cli-config@0.5.1':
+    resolution: {integrity: sha512-vysmbQNNeR01xcp9DMZlKJusTHAQ7H6nwTKgOgIy5u6Q8gmjkRa/cW16wYOCABnMCqtgv1p8no9bDFUphsr6hA==}
+
   '@vercel/cli-exec@1.0.1':
     resolution: {integrity: sha512-g9XerViJ/paZujufXYcu5XYI2vU2rtB4sgdpjUHde5RnOkdmpu0ngH46LCFGHoPXO/C+qDPSczIHIRN+8Q2YKQ==}
     engines: {node: '>= 18'}
 
-  '@vercel/cli-exec@1.1.0':
-    resolution: {integrity: sha512-g7i9LUiBddzrXTi26DzMMbqcFGsKT++2f4ju+JjCVdpMFzVQz/K2eoossmvq0Ca7KryE4hpHcSAE2vY8fWct5Q==}
-    engines: {node: '>= 18'}
+  '@vercel/cli-exec@2.0.0':
+    resolution: {integrity: sha512-qB5O22IFMCOV5AC783P0SSIzn6+MNM8WJYkxDZP8TkAtn/sH03aJovyhRHMPk578kD8A/3RTJmCG4iSyB3JrPg==}
+    engines: {node: '>= 22'}
 
   '@vercel/cli-support@68.6.0':
     resolution: {integrity: sha512-oDzbpgLGxpEpqgFPN59cS5h3uR6p/YGCmfK5EAS24n7kFqZctIDTNImD3h0RKx5lfeKjDZ+PAuLK+lm9xoZmzQ==}
@@ -3592,9 +3595,9 @@ packages:
     resolution: {integrity: sha512-c05ioJxn3ShXAPoQAX7UbLVaKw7HSMDfJt2yljfCsDqGHN+Iw6mK4AMor4vcA+zsGFPngmJO0kVWP4zF2Q9rTQ==}
     engines: {node: '>= 20'}
 
-  '@vercel/functions@3.12.1':
-    resolution: {integrity: sha512-SuKIj/2jfPFoIOBQVv0EWyVa8gZH2hkzypncDwT7hK9p7LoazDmMSVPtN2Kd5TUPBIT7L7Bz3KwfN0+B2ISJMg==}
-    engines: {node: '>= 20'}
+  '@vercel/functions@4.0.0':
+    resolution: {integrity: sha512-83eeOMVx2yL9fPUzQljXuqYsU+tOwbfbyhFk1CsYL2Uq7L/oDgUz9IuHsrQtOoin+rkxdF4kSwkZaISPR8BQkg==}
+    engines: {node: '>= 22'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
       ws: '>=8'
@@ -3659,9 +3662,9 @@ packages:
     resolution: {integrity: sha512-sPw1kIfQEA6/2dB+zlAJHnhhNBRJ8t/t4HfFvKO+g0EPBA7NbCKyGovuhgAV6Mnl865ka7HqCEguIy596czdAw==}
     engines: {node: '>= 20'}
 
-  '@vercel/oidc@5.0.1':
-    resolution: {integrity: sha512-AaJchX1vXUOJy8WsBFRqJ0nANcCzyPebYE5tu4Ld6WC0O4/bMQM9C5EmZrI0lrFXdcGcy2QyVmTma8GcncmTTw==}
-    engines: {node: '>= 20'}
+  '@vercel/oidc@6.0.0':
+    resolution: {integrity: sha512-xO3ya5a7JiX5YxKbt36U1l5tEEvAEqTLjz6xwpugo17EBEU3lStln3BUG1+RYVIbGWgpS96nGLM+XGdAfcnDLw==}
+    engines: {node: '>= 22'}
 
   '@vercel/prepare-flags-definitions@0.8.0':
     resolution: {integrity: sha512-ew2vg7zdeVTi7P2uK4iBmPzOH/SA35PFjagpLMmQxRbxinZ3Uza1R3mVl8I7XJ5koeeVZIa9JN3Y9TCXYU1Muw==}
@@ -9269,13 +9272,19 @@ snapshots:
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
+    optional: true
+
+  '@vercel/cli-config@0.5.1':
+    dependencies:
+      xdg-app-paths: 5.1.0
+      zod: 4.6.7
 
   '@vercel/cli-exec@1.0.1':
     dependencies:
       execa: 5.1.1
     optional: true
 
-  '@vercel/cli-exec@1.1.0':
+  '@vercel/cli-exec@2.0.0':
     dependencies:
       execa: 5.1.1
 
@@ -9407,9 +9416,9 @@ snapshots:
       - supports-color
     optional: true
 
-  '@vercel/functions@3.12.1':
+  '@vercel/functions@4.0.0':
     dependencies:
-      '@vercel/oidc': 5.0.1
+      '@vercel/oidc': 6.0.0
 
   '@vercel/gatsby-plugin-vercel-analytics@1.0.12':
     dependencies:
@@ -9566,10 +9575,10 @@ snapshots:
       jose: 5.9.6
     optional: true
 
-  '@vercel/oidc@5.0.1':
+  '@vercel/oidc@6.0.0':
     dependencies:
-      '@vercel/cli-config': 0.4.0
-      '@vercel/cli-exec': 1.1.0
+      '@vercel/cli-config': 0.5.1
+      '@vercel/cli-exec': 2.0.0
 
   '@vercel/prepare-flags-definitions@0.8.0':
     optional: true
