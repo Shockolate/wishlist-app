@@ -14,7 +14,7 @@ terraform {
     }
     betteruptime = {
       source  = "BetterStackHQ/better-uptime"
-      version = "0.22.5"
+      version = "0.22.6"
     }
     vercel = {
       source  = "vercel/vercel"
